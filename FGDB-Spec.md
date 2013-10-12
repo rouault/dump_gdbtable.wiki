@@ -216,17 +216,25 @@ followed by, for each part, points coordinates:
 
 First point of first part :
 
-
 - __varint:__ x[0] = `varint / xyscale + xorigin`
 - __varint:__ y[0] = `varint / xyscale + yorigin`
-- __varint ( present only if Z component ):__ z[0] = `varint / zscale + zorigin`
-- __varint ( present only if M component ):__ m[0] = `varint / mscale + morigin`
 
 For each next point (other points of the first part, or for all points of the following parts) :
 
 - __varint:__ dx = `dx + varint. x[i] = x[0] + dx / xyscale`
-- __varint ( present only if Z component ):__ `dz = dz + varint. z[i] = z[0] + dz / zscale`
-- __varint ( present only if Z component ):__ `dm = dm + varint. m[i] = m[0] + dy / mscale`
+- __varint:__ dy = `dy + varint. y[i] = y[0] + dy / xyscale`
+
+If there is a Z component, an array of Z values follows :
+
+First point of first part :
+
+- __varint:__ z[0] = `varint / zscale + zorigin`
+
+For each next point (other points of the first part, or for all points of the following parts) :
+
+- __varint:__ `dz = dz + varint. z[i] = z[0] + dz / zscale`
+
+TODO: M values. Likely like Z component. But in FileGDB_API/samples/data/Shapes.gdb/a00000028.gdbtable, which is a polylinezm, the m values all are NaN, which is represented as `0x42 0x00 0x00 0x00 0x00` at the end of the geometry blob
 
 String (type=4) or XML (type=12)
 
