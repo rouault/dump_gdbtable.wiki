@@ -177,10 +177,10 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
 * For point geometries (geometry type = 1, 9, 21, 11)
 
-  - __varuint:__ x = `varuint / xyscale + xorigin`
-  - __varuint:__ y = `varuint / xyscale + yorigin`
-  - __varuint ( present only if Z component ):__ z = `varuint / zscale + zorigin`
-  - __varuint ( present only if M component ):__ m = `varuint / mscale + morigin`
+  - __varuint:__ `x = varuint / xyscale + xorigin`
+  - __varuint:__ `y = varuint / xyscale + yorigin`
+  - __varuint ( present only if Z component ):__ `z = varuint / zscale + zorigin`
+  - __varuint ( present only if M component ):__ `m = varuint / mscale + morigin`
 
 * For multipoint geometries (geometry type = 8, 20, 28, 18)
 
@@ -190,25 +190,25 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
   First point (i = 0):
 
-    - __varuint:__ x[0] = `varuint / xyscale + xorigin`
-    - __varuint:__ y[0] = `varuint / xyscale + yorigin`
-    - __varuint ( present only if Z component ):__ z[0] = `varuint / zscale + zorigin`
-    - __varuint ( present only if M component ):__ m[0] = `varuint / mscale + morigin`
+    - __varuint:__ `x[0] = varuint / xyscale + xorigin`
+    - __varuint:__ `y[0] = varuint / xyscale + yorigin`
+    - __varuint ( present only if Z component ):__ `z[0] = varuint / zscale + zorigin`
+    - __varuint ( present only if M component ):__ `m[0] = varuint / mscale + morigin`
 
   For each next point (i > 0) (with dx = dy = dz = dm = 0 at initialization):
 
-    - __varint:__ dx = dx + varint. x[i] = x[0] + dx / xyscale
-    - __varint ( present only if Z component ):__ dz = `dz + varint. z[i] = z[0] + dz / zscale`
-    - __varint ( present only if Z component ):__ dm = `dm + varint. m[i] = m[0] + dy / mscale`
+    - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
+    - __varint ( present only if Z component ):__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
+    - __varint ( present only if Z component ):__ `dm = dm + varint; m[i] = m[0] + dy / mscale`
 
 * For (multi)linestring (geometry type = 3, 10, 23, 13) or (multi)polygon (geometry type = 5, 19, 25, 15)
 
   - __varuint:__ total number of points of all following parts
   - __varuint:__ number of parts, i.e. number of rings for (multi)polygon - inner and outer rings being at the same level, number of linestrings or a multilinestring, or 1 for a linestring)
-  - __varuint:__ xmin = varuint / xyscale + xorigin
-  - __varuint:__ ymin = varuint / xyscale + yorigin
-  - __varuint:__ xmax = varuint / xyscale + xmin
-  - __varuint:__ ymax = varuint / xyscale + ymin
+  - __varuint:__ `xmin = varuint / xyscale + xorigin`
+  - __varuint:__ `ymin = varuint / xyscale + yorigin`
+  - __varuint:__ `xmax = varuint / xyscale + xmin`
+  - __varuint:__ `ymax = varuint / xyscale + ymin`
   - __varuint:__ number of points of first part (omitted if there is only one part)
   - __...:__ ...
   - __varuint:__ number of points of (number of parts - 1)th part (number of points of last part can be computed by substracting total number of points with the sum of the above numbers
@@ -217,25 +217,63 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
   First point of first part :
 
-    - __varint:__ x[0] = `varint / xyscale + xorigin`
-    - __varint:__ y[0] = `varint / xyscale + yorigin`
+    - __varint:__ `x[0] = varint / xyscale + xorigin`
+    - __varint:__ `y[0] = varint / xyscale + yorigin`
 
   For each next point (other points of the first part, or for all points of the following parts) :
 
-    - __varint:__ dx = `dx + varint. x[i] = x[0] + dx / xyscale`
-    - __varint:__ dy = `dy + varint. y[i] = y[0] + dy / xyscale`
+    - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
+    - __varint:__ `dy = dy + varint; y[i] = y[0] + dy / xyscale`
 
   If there is a Z component, an array of Z values follows :
 
   First point of first part :
 
-    - __varint:__ z[0] = `varint / zscale + zorigin`
+    - __varint:__ `z[0] = varint / zscale + zorigin`
 
   For each next point (other points of the first part, or for all points of the following parts) :
 
-    - __varint:__ `dz = dz + varint. z[i] = z[0] + dz / zscale`
+    - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
 
   TODO: M values. Likely like Z component. But in FileGDB_API/samples/data/Shapes.gdb/a00000028.gdbtable, which is a polylinezm, the m values all are NaN, which is represented as `0x42 0x00 0x00 0x00 0x00` at the end of the geometry blob
+
+* For multipatch ( (geometry type & 0xff) = 54 )
+
+  - __varuint:__ total number of points of all following parts
+  - __varuint:__ unknown role
+  - __varuint:__ number of parts, i.e. number of rings for (multi)polygon - inner and outer rings being at the same level, number of linestrings or a multilinestring, or 1 for a linestring)
+  - __varuint:__ `xmin = varuint / xyscale + xorigin`
+  - __varuint:__ `ymin = varuint / xyscale + yorigin`
+  - __varuint:__ `xmax = varuint / xyscale + xmin`
+  - __varuint:__ `ymax = varuint / xyscale + ymin`
+  - __varuint:__ number of points of first part (omitted if there is only one part)
+  - __...:__ ...
+  - __varuint:__ number of points of (number of parts - 1)th part (number of points of last part can be computed by substracting total number of points with the sum of the above numbers
+
+  followed by, for each part, part type:
+  - __varuint:__ : part type. Only keep 4 lowest significant bit (higher bits are for priority, material index. see extended-shapefile-format.pdf). 0 = triangle strip, 1 = triangle fan, 2 = outer ring, 3 = inner ring, 4 = first ring, 5 = ring, 6 = triangles
+
+  followed by, for each part, points coordinates:
+
+  First point of first part :
+
+    - __varint:__ `x[0] = varint / xyscale + xorigin`
+    - __varint:__ `y[0] = varint / xyscale + yorigin`
+
+  For each next point (other points of the first part, or for all points of the following parts) :
+
+    - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
+    - __varint:__ `dy = dy + varint; y[i] = y[0] + dy / xyscale`
+
+  If there is a Z component ( (geom_type & 0x80000000) != 0 ) , an array of Z values follows :
+
+  First point of first part :
+
+    - __varint:__ `z[0] = varint / zscale + zorigin`
+
+  For each next point (other points of the first part, or for all points of the following parts) :
+
+    - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
 
 String (type=4) or XML (type=12)
 ---
