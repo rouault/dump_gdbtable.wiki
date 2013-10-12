@@ -171,7 +171,7 @@ Geometry blobs use 2 new encoding schemes :
 Common preambule to all geometry types
 
 - __varuint:__ length of the geometry blob in bytes (this field excluded)
-- __ubyte:__ geometry_type. 1 = 2D point, 3 = 2D (multi)linestring, 5 = 2D (multi)polygon. Other values possible. See SHPT_ enumeration of [ogrpgeogeometry.h](http://svn.osgeo.org/gdal/trunk/gdal/ogr/ogrpgeogeometry.h)
+- __varuint:__ geometry_type. 1 = 2D point, 3 = 2D (multi)linestring, 5 = 2D (multi)polygon. Other values possible. See SHPT_ enumeration of [ogrpgeogeometry.h](http://svn.osgeo.org/gdal/trunk/gdal/ogr/ogrpgeogeometry.h). This is generally a single byte, but for SHPT_GENERALxxxxx geometries this can be multi-byte due to flags added to the base type (confirmed for SHPT_GENERALMULTIPATCH that can have a 0x80000000 bit set to indicate presence of Z values)
 
 The bytes of the geometry blob following this preamble depend of course on the geometry type.
 
