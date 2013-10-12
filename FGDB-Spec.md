@@ -50,6 +50,8 @@ Repeated part (per field)
 
 Following immediately: the description of the fields (repeated as many times as the number of fields)
 
+For some files, there are extra nul bytes before the beginning of the field (or at the end of a previous one ?), so skip them when found, until a non-nul byte is found, which is the number of UTF-16 characters of the name of the field.
+
 - __ubyte:__ number of UTF-16 characters (not bytes) of the name of the field
 - __utf16:__ name of the field
 - __ubyte:__ number of UTF-16 characters (not bytes) of the alias of the field. Might be 0
@@ -94,14 +96,13 @@ For field type = 7 (geometry),
 
 There are extra bytes whose organization seems to comply to the following ad-hoc algorithm (seems to work in practice, but it is obvious we have not yet understood how this works really due to the various hacks in it) :
 
-1. Store current offset
-2. Skip one byte
-3. Read int32 value "magic4".
-  * if magic4 = 0, then rewind to the stored offset and read 2 float64 (that happen to be NaN values). And then go to 2)
-  * if magic4 < 0, then force magic4 = 5 ( FileGDB_API/samples/data/Shapes.gdb/a00000028.gdbtable )
-  * if magic4 > 10, then force magic4 = 3 ( FileGDB_API/samples/data/Shapes.gdb/a00000027.gdbtable )
-  * if magic4 = 1, 3 or 5, skip magic2 x float64 values
-  * otherwise ???
+1. Read 5 bytes
+2. If those bytes are `0x00 XXX 0x00 0x00 0x00` where XXX=0x01, 0x02 or 0x03, then read XXX * float64 values and go to 6.
+3. Otherwise, rewind those 5 bytes
+4. Read a float64 value
+5. Goto 1
+6. End
+
 
 For field type = 8 (binary),
 
@@ -185,21 +186,32 @@ The bytes of the geometry blob following this preamble depend of course on the g
 * For multipoint geometries (geometry type = 8, 20, 28, 18)
 
   - __varuint:__ number of points
+  - __varuint:__ `xmin = varuint / xyscale + xorigin`
+  - __varuint:__ `ymin = varuint / xyscale + yorigin`
+  - __varuint:__ `xmax = varuint / xyscale + xmin`
+  - __varuint:__ `ymax = varuint / xyscale + ymin`
 
   followed by points coordinates:
 
   First point (i = 0):
 
-    - __varuint:__ `x[0] = varuint / xyscale + xorigin`
-    - __varuint:__ `y[0] = varuint / xyscale + yorigin`
-    - __varuint ( present only if Z component ):__ `z[0] = varuint / zscale + zorigin`
-    - __varuint ( present only if M component ):__ `m[0] = varuint / mscale + morigin`
+    - __varint:__ `x[0] = varint / xyscale + xorigin`
+    - __varint:__ `y[0] = varint / xyscale + yorigin`
 
-  For each next point (i > 0) (with dx = dy = dz = dm = 0 at initialization):
+  For each next point (i > 0) (with dx = dy = 0 at initialization):
 
     - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
-    - __varint ( present only if Z component ):__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
-    - __varint ( present only if Z component ):__ `dm = dm + varint; m[i] = m[0] + dy / mscale`
+    - __varint:__ `dy = dy + varint; y[i] = y[0] + dy / xyscale`
+
+  If there is a Z component, an array of Z values follows :
+
+  First point (i = 0):
+
+    - __varint:__ `z[0] = varint / zscale + zorigin`
+
+  For each next point (i > 0) (with dz = 0 at initialization):
+
+    - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
 
 * For (multi)linestring (geometry type = 3, 10, 23, 13) or (multi)polygon (geometry type = 5, 19, 25, 15)
 
