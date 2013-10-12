@@ -1,4 +1,3 @@
-
 This is a work-in-progress reverse-engineered specification of .gdbtable and .gdbtablx files found in FileGDB datasets. It applies to FileGDB datasets v10, as well as earlier versions.
 
 Conventions
@@ -77,30 +76,32 @@ For field type = 7 (geometry),
 - __ubyte:__ unknown role = 6 or 7
 - __int16:__ length (in bytes) of the WKT string describing the SRS.
 - __string:__ WKT string describing the SRS Or `{B286C06B-0879-11D2-AACA-00C04FA33C20}` for no SRS .
-- __ubyte:__ "magic" (used after). Value is generally 5 or 7 (or 1 in system tables)
+- __ubyte:__ flags. Value is generally 1 (has_z = has_m = false, generally for system tablea00000004.gdbtable ), 5 (has_z = true, has_m = false) or 7 (has_z = has_m = true)
 - __float64:__ xorigin
 - __float64:__ yorigin
 - __float64:__ xyscale
-- __float64:__ zorigin (omitted if magic = 1)
-- __float64:__ zscale (omitted if magic = 1)
-- __float64:__ morigin (omitted if magic = 1 or 5)
-- __float64:__ mscale (omitted if magic = 1 or 5)
+- __float64:__ morigin (present only if has_m = True)
+- __float64:__ mscale (present only if has_m = True)
+- __float64:__ zorigin (present only if has_z = True)
+- __float64:__ zscale (present only if has_z = True)
 - __float64:__ xytolerance
-- __float64:__ ztolerance (omitted if magic = 1)
-- __float64:__ mtolerance (omitted if magic = 1 or 5)
-- __float64:__ xmin of layer extent (omitted if magic = 1)
-- __float64:__ ymin of layer extent (omitted if magic = 1)
-- __float64:__ xmax of layer extent (omitted if magic = 1)
-- __float64:__ ymax of layer extent (omitted if magic = 1)
+- __float64:__ mtolerance (present only if has_m = True)
+- __float64:__ ztolerance (present only if has_z = True)
+- __float64:__ xmin of layer extent (might be NaN)
+- __float64:__ ymin of layer extent (might be NaN)
+- __float64:__ xmax of layer extent (might be NaN)
+- __float64:__ ymax of layer extent (might be NaN)
 
-
-If magic > 1, there are extra bytes whose organization seems to comply to the following algorithm :
+There are extra bytes whose organization seems to comply to the following ad-hoc algorithm (seems to work in practice, but it is obvious we have not yet understood how this works really due to the various hacks in it) :
 
 1. Store current offset
 2. Skip one byte
-3. Read int32 value "magic2".
-  * if magic2 = 0, then rewind to the stored offset and read 2 float64 (that happen to be NaN values). And then go to 2)
-  * otherwise (generally magic2 = 1 or magic2 = 3), skip magic2 x float64 values
+3. Read int32 value "magic4".
+  * if magic4 = 0, then rewind to the stored offset and read 2 float64 (that happen to be NaN values). And then go to 2)
+  * if magic4 < 0, then force magic4 = 5 ( FileGDB_API/samples/data/Shapes.gdb/a00000028.gdbtable )
+  * if magic4 > 10, then force magic4 = 3 ( FileGDB_API/samples/data/Shapes.gdb/a00000027.gdbtable )
+  * if magic4 = 1, 3 or 5, skip magic2 x float64 values
+  * otherwise ???
 
 For field type = 8 (binary),
 
