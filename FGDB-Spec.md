@@ -205,6 +205,10 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
   - __varuint:__ total number of points of all following parts
   - __varuint:__ number of parts, i.e. number of rings for (multi)polygon - inner and outer rings being at the same level, number of linestrings or a multilinestring, or 1 for a linestring)
+  - __varuint:__ xmin = varuint / xyscale + xorigin
+  - __varuint:__ ymin = varuint / xyscale + yorigin
+  - __varuint:__ xax = varuint / xyscale + xmin
+  - __varuint:__ ymin = varuint / xyscale + ymin
   - __varuint:__ number of points of first part (omitted if there is only one part)
   - __...:__ ...
   - __varuint:__ number of points of (number of parts - 1)th part (number of points of last part can be computed by substracting total number of points with the sum of the above numbers
