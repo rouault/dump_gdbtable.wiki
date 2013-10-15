@@ -246,6 +246,18 @@ The bytes of the geometry blob following this preamble depend of course on the g
   For each next point (other points of the first part, or for all points of the following parts) :
 
     - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
+   
+  For polygons if the ring is clockwise then it is an outer ring and if is counterclockwise it is an inner ring. While it is not documented anywhere ESRI programs make the assumption that inner rings will always follow the the outer ring that contains them. So 
+
+  ```
+  [clockwise,counterclockwise,clockwise,clockwise,counterclockwise,counterclockwise] 
+  ```
+
+  can be represented in GeoJSON as
+
+  ```
+  [[clockwise,counterclockwise],[clockwise],[clockwise,counterclockwise,counterclockwise]] 
+  ```
 
   TODO: M values. Likely like Z component. But in FileGDB_API/samples/data/Shapes.gdb/a00000028.gdbtable, which is a polylinezm, the m values all are NaN, which is represented as `0x42 0x00 0x00 0x00 0x00` at the end of the geometry blob
 
