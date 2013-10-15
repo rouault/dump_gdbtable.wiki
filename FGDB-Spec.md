@@ -172,7 +172,7 @@ Geometry blobs use 2 new encoding schemes :
 Common preambule to all geometry types
 
 - __varuint:__ length of the geometry blob in bytes (this field excluded)
-- __varuint:__ geometry_type. 1 = 2D point, 3 = 2D (multi)linestring, 5 = 2D (multi)polygon. Other values possible. See SHPT_ enumeration of [ogrpgeogeometry.h](http://svn.osgeo.org/gdal/trunk/gdal/ogr/ogrpgeogeometry.h). This is generally a single byte, but for SHPT_GENERALxxxxx geometries this can be multi-byte due to flags added to the base type (confirmed for SHPT_GENERALMULTIPATCH that can have a 0x80000000 bit set to indicate presence of Z values)
+- __varuint:__ geometry_type. 1 = 2D point, 3 = 2D (multi)linestring, 5 = 2D (multi)polygon. Other values possible. See SHPT_ enumeration of [ogrpgeogeometry.h](http://svn.osgeo.org/gdal/trunk/gdal/ogr/ogrpgeogeometry.h). This is generally a single byte, but for SHPT_GENERALxxxxx geometries this can be multi-byte due to flags added to the base type
 
 The bytes of the geometry blob following this preamble depend of course on the geometry type.
 
@@ -216,7 +216,7 @@ The bytes of the geometry blob following this preamble depend of course on the g
 * For (multi)linestring (geometry type = 3, 10, 23, 13) or (multi)polygon (geometry type = 5, 19, 25, 15)
 
   - __varuint:__ total number of points of all following parts
-  - __varuint:__ number of parts, i.e. number of rings for (multi)polygon - inner and outer rings being at the same level, number of linestrings or a multilinestring, or 1 for a linestring)
+  - __varuint:__ number of parts, i.e. number of rings for (multi)polygon - inner and outer rings being at the same level, number of linestrings of a multilinestring, or 1 for a linestring)
   - __varuint:__ `xmin = varuint / xyscale + xorigin`
   - __varuint:__ `ymin = varuint / xyscale + yorigin`
   - __varuint:__ `xmax = varuint / xyscale + xmin`
@@ -261,11 +261,62 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
   TODO: M values. Likely like Z component. But in FileGDB_API/samples/data/Shapes.gdb/a00000028.gdbtable, which is a polylinezm, the m values all are NaN, which is represented as `0x42 0x00 0x00 0x00 0x00` at the end of the geometry blob
 
-* For multipatch ( (geometry type & 0xff) = 54 )
+* For GeneralPolyline ( (geometry type & 0xff) = 50 )
+
+  - __varuint:__ total number of points of all following parts
+  - __varuint:__ number of parts, number of linestrings of a multilinestring, or 1 for a linestring
+  - __varuint:__ number of curve descriptions (present if (geom_type & 0x20000000) != 0 )
+  - __varuint:__ `xmin = varuint / xyscale + xorigin`
+  - __varuint:__ `ymin = varuint / xyscale + yorigin`
+  - __varuint:__ `xmax = varuint / xyscale + xmin`
+  - __varuint:__ `ymax = varuint / xyscale + ymin`
+  - __varuint:__ number of points of first part (omitted if there is only one part)
+  - __...:__ ...
+  - __varuint:__ number of points of (number of parts - 1)th part (number of points of last part can be computed by substracting total number of points with the sum of the above numbers
+
+  followed by, for each part, points coordinates:
+
+  First point of first part :
+
+    - __varint:__ `x[0] = varint / xyscale + xorigin`
+    - __varint:__ `y[0] = varint / xyscale + yorigin`
+
+  For each next point (other points of the first part, or for all points of the following parts) :
+
+    - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
+    - __varint:__ `dy = dy + varint; y[i] = y[0] + dy / xyscale`
+
+  If there is a Z component ( (geom_type & 0x80000000) != 0 ) , an array of Z values follows :
+
+  First point of first part :
+
+    - __varint:__ `z[0] = varint / zscale + zorigin`
+
+  For each next point (other points of the first part, or for all points of the following parts) :
+
+    - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
+
+  If there is a M component ( (geom_type & 0x40000000) != 0 ) , an array of M values follows (unless the next byte is 0x42, in which case the M array is skipped) :
+
+  First point of first part :
+
+    - __varint:__ `m[0] = varint / mscale + morigin`
+
+  For each next point (other points of the first part, or for all points of the following parts) :
+
+    - __varint:__ `dm = dm + varint; m[i] = m[0] + dm / mscale`
+
+  If there are curves  ( (geom_type & 0x20000000) != 0 ), an array of segment modifiers follows. There are as many segment modifiers as the above "number of curve description" fields. The serialization of these curve descriptions is directly based on the esriSegmentModifier, WKSPoint, SegmentArc, SegmentBezierCurve and SegmentEllipticArc C structures described in extended_shape_buffer_format.pdf, which the following equivalences :
+
+    - C long --> int32
+    - C enum --> int32
+    - C double --> float64
+
+* For GeneralMultiPatch ( (geometry type & 0xff) = 54 )
 
   - __varuint:__ total number of points of all following parts
   - __varuint:__ unknown role
-  - __varuint:__ number of parts, i.e. number of rings for (multi)polygon - inner and outer rings being at the same level, number of linestrings or a multilinestring, or 1 for a linestring)
+  - __varuint:__ number of parts, i.e. number of rings for (multi)polygon - inner and outer rings being at the same level, number of linestrings of a multilinestring, or 1 for a linestring)
   - __varuint:__ `xmin = varuint / xyscale + xorigin`
   - __varuint:__ `ymin = varuint / xyscale + yorigin`
   - __varuint:__ `xmax = varuint / xyscale + xmin`
