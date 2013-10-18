@@ -438,6 +438,31 @@ For FileGDB v10, the first 8 (`a00000001` to `a00000008`) files seem to be reser
 
 - `a00000008` is called `GDB_ReplicaLog`. It is often listed in the GDB_SystemCatalog, but actually missing on disk.
 
+Globally for v10 files, the main interesting reserved table seems to be the `GDB_SystemCatalog` to establish the link between the layer name and its associated .gdbtable file. Using `a00000004` might be needed in case there are user table of other table types listed in the `GDB_SystemCatalog` that are not vector tables (rasters, relationships, ...), and also may be used to have an overview of all tables by exploiting the XML definition without opening all the corresponding .gdbtable files.
+
+FileGDB v9
+---
+
+For FileGDB v9, the first 36 (`a00000001` to `a00000024`) files seem to be reserved for database information and subsequent files are feature classes (`a00000025`, `a00000026`, ...). Very often, the files between `a00000009` and `a00000024` are missing.
+
+- `a00000001` : `GDB_SystemCatalog`. Similar to v10. Contains as well a `DatasetGUID` field. Records 1 to 36 are reserved for GDB_ tables
+
+- `a00000001` : `GDB_Tune`
+
+- `a00000003` : `GDB_SpatialRefs`. Identical to v10
+
+- `a00000004` : `GDB_Release`. Contains a single record : `Major` = 2, `Minor` = 2, `Bugfix` = 0 (TBC)
+
+- `a00000005` : `GDB_FeatureDataset`
+
+- `a00000006` : `GDB_ObjectClasses`. Contains a `Name` field, and other technical fields.
+
+- `a00000007` : `GDB_FeatureClasses`. Simplified version of `GDB_Items` of v10. Contains the layer geometry type in `GeometryType` and shape field name in `ShapeField`. The `ObjectClassID` field is related to the `FID` of `GDB_ObjectClasses`
+
+- `a00000008` : `GDB_FieldInfo`. Contains information about some (but not all fields) of layers.
+
+Globally for v9 files, the main interesting reserved table seems to be the `GDB_SystemCatalog` to establish the link between the layer name and its associated .gdbtable file. Using `a00000007` in conjunction with `a00000006` might be needed in case there are user table of other table types listed in the `GDB_SystemCatalog` that are not vector tables (rasters, relationships, ...)
+
 License
 ===
 
