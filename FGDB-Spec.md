@@ -393,6 +393,26 @@ Trailing section
 
 The last few bytes look like `00 00 00 00 X 00 00 00 X 00 00 00 00 00 00 00` where X is non 0 (often 1). Unknown role
 
+GDB files
+===
+
+Files are named in the format `a[number in lowercase hex].[extension]` with files with the same base but different extensions being related.  Files are numbered incrementally, `a00000001` is first `a00000002` is second, but numbers may be skipped (`a00000008` is often omited).  The first 8 (`a00000001` to `a00000008`) files seem to be reserved for database information and subsequent files are feature classes(`a00000009`, `a0000000a`, ...). 
+
+- `a00000001` contains a list of tables, omitted tables are not listed UNLESS they are db tables, aka with one feature `a00000009` class but no `a00000008` table there are 9 entries but 8 files, if there was also a `a0000000b` feature class there would only be one more entry, no blank one for the missing `a0000000a` table. This table lists names for all the the default tables, listing itself, `a00000001`, as `GDB_SystemCatalog`
+
+- `a00000002` contains config parameters for the database and is called `GDB_DBTune`
+
+- `a00000003` is called `GDB_SpatialRefs` and contains the srs as WKT and the following fields, FalseX, FalseY, XYUnits, FalseZ, ZUnits, FalseM, MUnits, XYTolerance, ZTolerance ,MTolerance. All rows are unique so if there are 3 features classes, all with the same spatial reference system, but one has a different ZTolerance there will be two rows.
+
+- `a00000004` is called `GDB_Items` and contains metadata about the items, mostly in XML.
+
+- `a00000005` is called `GDB_ItemRelationships`
+
+- `a00000006` is called `GDB_ItemRelationshipTypes`
+
+- `a00000007` is called `GDB_ItemTypes`
+
+- `a00000008` is called `GDB_ReplicaLog`
 
 License
 ===
