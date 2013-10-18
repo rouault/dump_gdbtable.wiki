@@ -396,23 +396,47 @@ The last few bytes look like `00 00 00 00 X 00 00 00 X 00 00 00 00 00 00 00` whe
 GDB files
 ===
 
-Files are named in the format `a[number in lowercase hex].[extension]` with files with the same base but different extensions being related.  Files are numbered incrementally, `a00000001` is first `a00000002` is second, but numbers may be skipped (`a00000008` is often omited).  The first 8 (`a00000001` to `a00000008`) files seem to be reserved for database information and subsequent files are feature classes(`a00000009`, `a0000000a`, ...). 
+Files are named in the format `a[number in lowercase hex].[extension]` with files with the same base but different extensions being related.  Files are numbered incrementally, `a00000001` is first `a00000002` is second, but numbers may be skipped.
 
-- `a00000001` contains a list of tables, omitted tables are not listed UNLESS they are db tables, aka with one feature `a00000009` class but no `a00000008` table there are 9 entries but 8 files, if there was also a `a0000000b` feature class there would only be one more entry, no blank one for the missing `a0000000a` table. This table lists names for all the the default tables, listing itself, `a00000001`, as `GDB_SystemCatalog`
+FileGDB v10
+---
+
+For FileGDB v10, the first 8 (`a00000001` to `a00000008`) files seem to be reserved for database information and subsequent files are feature classes (`a00000009`, `a0000000a`, ...). 
+
+- `a00000001` is called `GDB_SystemCatalog` and contains a list of tables (including itself, other reserved tables and user tables). Tables may be mentionned but not actually found on the disk : this is often (only ?) the case of table `a00000008`. The FID of a record in this table determines the name of the file to consider. For example the record of FID 37 (the convention taken here for FID numbering is starting from 1) will be in file `a00000025`. There might be deleted rows in this catalog table, so gaps in FID numbering.
+
+  The table contains a `Name` field and a `FileFormat` field. The value of `FileFormat` seems to be 0 in most cases, and sometimes 2 for a few reserved system tables.
 
 - `a00000002` contains config parameters for the database and is called `GDB_DBTune`
 
-- `a00000003` is called `GDB_SpatialRefs` and contains the srs as WKT and the following fields, FalseX, FalseY, XYUnits, FalseZ, ZUnits, FalseM, MUnits, XYTolerance, ZTolerance ,MTolerance. All rows are unique so if there are 3 features classes, all with the same spatial reference system, but one has a different ZTolerance there will be two rows.
+- `a00000003` is called `GDB_SpatialRefs` and contains the SRS as WKT in field `SRTEXT` (in ESRI WKT dialect) and the following fields : `FalseX`, `FalseY`, `XYUnits`, `FalseZ`, `ZUnits`, `FalseM`, `MUnits`, `XYTolerance`, `ZTolerance`, `MTolerance`. All rows are unique so if there are 3 features classes, all with the same spatial reference system, but one has a different ZTolerance there will be two rows.
 
-- `a00000004` is called `GDB_Items` and contains metadata about the items, mostly in XML.
+- `a00000004` is called `GDB_Items` and contains metadata about the items (layers), mostly in XML. The fields are :
+  * `UUID` (UUID) : UUID
+  * `Type` (UUID) : item type
+  * `Name` (string) : item/layer name. Matches the `Name` field of the `GDB_SystemCatalog`
+  * `PhysicalName` (string) : item/layer name in upper case characters.
+  * `Path` (string) : "\mylayername" for top-level layers or "\myfeaturedataset\mylayername" for layers attached to a feature dataset "myfeaturedataset"
+  * `DatasetSubType1` (int32) : 1 for user tables (TBC)
+  * `DatasetSubType2` (int32) : layer geometry type. 1 for point layer, 2 for multipoint layers, 3 for linestring layers, 4 for polygon layers
+  * `DatasetInfo1` (string) : "SHAPE" for user tables (TBC)
+  * `DatasetInfo2` (string) : NULL for user tables (TBC)
+  * `URL` (string) : empty string (TBC)
+  * `Definition` (XML) : DEFeatureClassInfo XML element. Contains an XML version of the information that can be obtained by parsing the header of a table : fields, SRS, ...
+  * `Documentation` (XML) : metadata XML element
+  * `ItemInfo` (XML) : NULL for user tables (TBC)
+  * `Properties` (int32) : 1 for user tables (TBC)
+  * `Defaults` (binary) : absent for user tables (TBC)
+  * `Shape` (geometry) : 5 point polygon listing the corner of the bounding box of the layer reprojected into EPSG:4326 (even if the layer SRS is not EPSG:4326). Or missing if the layer SRS is undefined.
 
-- `a00000005` is called `GDB_ItemRelationships`
+  A few particular records :
+    * The first record is reserved for a kind of root item ( `Name` = "", `Path` = "\" ).
+    * The second record is reserved for a `Name` = "Workspace" item, `Path` = "", `Definition` containing a DEWorkspace XML element
+    * When there are feature datatesets, they also appear as records : e.g. `Name` = "featuredataset", `PhysicalName` = "FEATUREDATASET", `Path` = "\FEATUREDATASET", `Definition` containing a DEFeatureDataset XML element
 
-- `a00000006` is called `GDB_ItemRelationshipTypes`
+- `a00000005`, `a00000006` and `a00000007` are one of `GDB_ItemRelationships`,`GDB_ItemRelationshipTypes` or `GDB_ItemTypes` (order may vary depending on datasets)
 
-- `a00000007` is called `GDB_ItemTypes`
-
-- `a00000008` is called `GDB_ReplicaLog`
+- `a00000008` is called `GDB_ReplicaLog`. It is often listed in the GDB_SystemCatalog, but actually missing on disk.
 
 License
 ===
