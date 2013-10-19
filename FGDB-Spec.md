@@ -178,10 +178,12 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
 * For point geometries (geometry type = 1, 9, 21, 11)
 
-  - __varuint:__ `x = varuint / xyscale + xorigin`
-  - __varuint:__ `y = varuint / xyscale + yorigin`
-  - __varuint ( present only if Z component ):__ `z = varuint / zscale + zorigin`
-  - __varuint ( present only if M component ):__ `m = varuint / mscale + morigin`
+  - __varuint:__ `x = (varuint - 1) / xyscale + xorigin`
+  - __varuint:__ `y = (varuint - 1) / xyscale + yorigin`
+  - __varuint ( present only if Z component ):__ `z = (varuint - 1) / zscale + zorigin`
+  - __varuint ( present only if M component ):__ `m = (varuint - 1) / mscale + morigin`
+
+  Note the (varuint - 1), instead of varint in following geometry types. The reason for that exception is unclear.
 
 * For multipoint geometries (geometry type = 8, 20, 28, 18)
 
