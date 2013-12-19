@@ -50,8 +50,6 @@ Repeated part (per field)
 
 Following immediately: the description of the fields (repeated as many times as the number of fields)
 
-For some files, there are extra nul bytes before the beginning of the field (or at the end of a previous one ?), so skip them when found, until a non-nul byte is found, which is the number of UTF-16 characters of the name of the field.
-
 - __ubyte:__ number of UTF-16 characters (not bytes) of the name of the field
 - __utf16:__ name of the field
 - __ubyte:__ number of UTF-16 characters (not bytes) of the alias of the field. Might be 0
@@ -64,7 +62,8 @@ For field type = 4 (string),
 
 - __int32:__ maximum length of string
 - __ubyte:__ flag
-- __ubyte:__ unknown role
+- __ubyte:__ ldf = length of default value in byte if (flag&4) != 0
+followed by ldf bytes with the default value numeric
 
 For field type = 6 (objectid),
 
@@ -124,7 +123,8 @@ For other field types,
 
 - __ubyte:__ width in bytes (e.g. 2 for int16, 4 for int32, 4 for float32, 8 for float64, 8 for datetime)
 - __ubyte:__ flag
-- __ubyte:__ unknown role
+- __ubyte:__ ldf = length of default value in byte if (flag&4) != 0
+followed by ldf bytes
 
 If the lsb of the flag field (when present) is set to 1, then the field can be null.
 
