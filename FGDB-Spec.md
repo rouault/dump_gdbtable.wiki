@@ -195,25 +195,16 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
   followed by points coordinates:
 
-  First point (i = 0):
+  For each point of all parts (dx = dy = 0 initially) :
 
-    - __varint:__ `x[0] = varint / xyscale + xorigin`
-    - __varint:__ `y[0] = varint / xyscale + yorigin`
-
-  For each next point (i > 0) (with dx = dy = 0 at initialization):
-
-    - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
-    - __varint:__ `dy = dy + varint; y[i] = y[0] + dy / xyscale`
+    - __varint:__ `dx = dx + varint; x[i] = dx / xyscale + xorigin`
+    - __varint:__ `dy = dy + varint; y[i] = dy / xyscale + yorigin`
 
   If there is a Z component, an array of Z values follows :
 
-  First point (i = 0):
+  For each point of all parts (dz = 0 initially) :
 
-    - __varint:__ `z[0] = varint / zscale + zorigin`
-
-  For each next point (i > 0) (with dz = 0 at initialization):
-
-    - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
+    - __varint:__ `dz = dz + varint; z[i] = dz / zscale + zorigin`
 
 * For (multi)linestring (geometry type = 3, 10, 23, 13) or (multi)polygon (geometry type = 5, 19, 25, 15)
 
@@ -229,25 +220,16 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
   followed by, for each part, points coordinates:
 
-  First point of first part :
+  For each point of all parts (dx = dy = 0 initially) :
 
-    - __varint:__ `x[0] = varint / xyscale + xorigin`
-    - __varint:__ `y[0] = varint / xyscale + yorigin`
-
-  For each next point (other points of the first part, or for all points of the following parts) :
-
-    - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
-    - __varint:__ `dy = dy + varint; y[i] = y[0] + dy / xyscale`
+    - __varint:__ `dx = dx + varint; x[i] = dx / xyscale + xorigin`
+    - __varint:__ `dy = dy + varint; y[i] = dy / xyscale + yorigin`
 
   If there is a Z component, an array of Z values follows :
 
-  First point of first part :
+  For each point of all parts (dz = 0 initially) :
 
-    - __varint:__ `z[0] = varint / zscale + zorigin`
-
-  For each next point (other points of the first part, or for all points of the following parts) :
-
-    - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
+    - __varint:__ `dz = dz + varint; z[i] = dz / zscale + zorigin`
    
   For polygons if the ring is clockwise then it is an outer ring and if is counterclockwise it is an inner ring. While it is not documented anywhere ESRI programs make the assumption that inner rings will always follow the the outer ring that contains them. So 
 
@@ -278,35 +260,22 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
   followed by, for each part, points coordinates:
 
-  First point of first part :
+  For each point of all parts (dx = dy = 0 initially) :
 
-    - __varint:__ `x[0] = varint / xyscale + xorigin`
-    - __varint:__ `y[0] = varint / xyscale + yorigin`
-
-  For each next point (other points of the first part, or for all points of the following parts) :
-
-    - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
-    - __varint:__ `dy = dy + varint; y[i] = y[0] + dy / xyscale`
+    - __varint:__ `dx = dx + varint; x[i] = dx / xyscale + xorigin`
+    - __varint:__ `dy = dy + varint; y[i] = dy / xyscale + yorigin`
 
   If there is a Z component ( (geom_type & 0x80000000) != 0 ) , an array of Z values follows :
 
-  First point of first part :
+  For each point of all parts (dz = 0 initially) :
 
-    - __varint:__ `z[0] = varint / zscale + zorigin`
-
-  For each next point (other points of the first part, or for all points of the following parts) :
-
-    - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
+    - __varint:__ `dz = dz + varint; z[i] = dz / zscale + zorigin`
 
   If there is a M component ( (geom_type & 0x40000000) != 0 ) , an array of M values follows (unless the next byte is 0x42, in which case the M array is skipped) :
 
-  First point of first part :
+  For each point of all parts (dm = 0 initially) :
 
-    - __varint:__ `m[0] = varint / mscale + morigin`
-
-  For each next point (other points of the first part, or for all points of the following parts) :
-
-    - __varint:__ `dm = dm + varint; m[i] = m[0] + dm / mscale`
+    - __varint:__ `dm = dm + varint; m[i] = dm / mscale + morigin`
 
   If there are curves  ( (geom_type & 0x20000000) != 0 ), an array of segment modifiers follows. There are as many segment modifiers as the above "number of curve description" fields. The serialization of these curve descriptions is directly based on the esriSegmentModifier, WKSPoint, SegmentArc, SegmentBezierCurve and SegmentEllipticArc C structures described in extended_shape_buffer_format.pdf, which the following equivalences :
 
@@ -332,25 +301,16 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
   followed by, for each part, points coordinates:
 
-  First point of first part :
+  For each point of all parts (dx = dy = 0 initially) :
 
-    - __varint:__ `x[0] = varint / xyscale + xorigin`
-    - __varint:__ `y[0] = varint / xyscale + yorigin`
-
-  For each next point (other points of the first part, or for all points of the following parts) :
-
-    - __varint:__ `dx = dx + varint; x[i] = x[0] + dx / xyscale`
-    - __varint:__ `dy = dy + varint; y[i] = y[0] + dy / xyscale`
+    - __varint:__ `dx = dx + varint; x[i] = dx / xyscale + xorigin`
+    - __varint:__ `dy = dy + varint; y[i] = dy / xyscale + yorigin`
 
   If there is a Z component ( (geom_type & 0x80000000) != 0 ) , an array of Z values follows :
 
-  First point of first part :
+  For each point of all parts (dz = 0 initially) :
 
-    - __varint:__ `z[0] = varint / zscale + zorigin`
-
-  For each next point (other points of the first part, or for all points of the following parts) :
-
-    - __varint:__ `dz = dz + varint; z[i] = z[0] + dz / zscale`
+    - __varint:__ `dz = dz + varint; z[i] = dz / zscale + zorigin`
 
 String (type=4) or XML (type=12)
 ---
