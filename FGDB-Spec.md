@@ -409,7 +409,7 @@ For FileGDB v9, the first 36 (`a00000001` to `a00000024`) files seem to be reser
 
 - `a00000001` : `GDB_SystemCatalog`. Similar to v10. Contains as well a `DatasetGUID` field. Records 1 to 36 are reserved for GDB_ tables
 
-- `a00000001` : `GDB_Tune`
+- `a00000001` : `GDB_DBTune`
 
 - `a00000003` : `GDB_SpatialRefs`. Identical to v10
 
