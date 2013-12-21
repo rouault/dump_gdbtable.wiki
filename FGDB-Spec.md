@@ -342,7 +342,10 @@ Offset section
 
 The section starts immediately after the header (at offset 16) and is made of 5 x number_rows bytes. For each row,
 
-- __int32:__ offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted. If there is a bit array to represent the presence/absence of blocks of offsets for 1024 features, then the correct row is given by :
+- __int32:__ offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted.
+- __ubyte:__ constant to 0. unknown role
+
+If there is a bit array to represent the presence/absence of blocks of offsets for 1024 features, then the correct row iCorrectedRow in the index for the FID iRow+1 is given by :
 
 >
             GUInt32 nCountBlocksBefore = 0;
@@ -357,8 +360,6 @@ The section starts immediately after the header (at offset 16) and is made of 5 
                 nCountBlocksBefore += ( pabyTablXBlockMap[i / 8] & (1 << (i % 8)) ) != 0;
             int iCorrectedRow = nCountBlocksBefore * 1024 + (iRow % 1024);
 
-
-- __ubyte:__ constant to 0. unknown role
 
 Trailing section (16 bytes + variable number )
 ---
