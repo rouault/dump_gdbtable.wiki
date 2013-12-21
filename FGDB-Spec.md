@@ -333,7 +333,7 @@ Header (16 bytes)
 ---
 
 - __4 bytes:__ `0x03 0x00 0x00 0x00` - unknown role. Constant among the files. Kind of signature ?
-- __4 bytes:__ `0x01 0x00 0x00 0x00` (for GDB 10?), `0x03 0x00 0x00 0x00` (for GDB 9?) - unknown role.
+- __int32:__ n1024Blocks = number of blocks of offsets for 1024 features that are present in that file.
 - __int32:__ number of rows, included deleted rows
 - __4 bytes:__ `0x05 0x00 0x00 0x00` - unknown role. Constant among the files. Kind of signature ?
 
@@ -342,18 +342,37 @@ Offset section
 
 The section starts immediately after the header (at offset 16) and is made of 5 x number_rows bytes. For each row,
 
-- __int32:__ offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted
+- __int32:__ offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted. If there is a bit array to represent the presence/absence of blocks of offsets for 1024 features, then the correct row is given by :
+
+>
+            GUInt32 nCountBlocksBefore = 0;
+            int iBlock = iRow / 1024;
+            // Check if the block is not empty
+            if( (pabyTablXBlockMap[iBlock / 8] & (1 << (iBlock % 8))) == 0 )
+            {
+                nCurRow = -1;
+                return FALSE;
+            }
+            for(int i=0;i<iBlock;i++)
+                nCountBlocksBefore += ( pabyTablXBlockMap[i / 8] & (1 << (i % 8)) ) != 0;
+            int iCorrectedRow = nCountBlocksBefore * 1024 + (iRow % 1024);
+
+
 - __ubyte:__ constant to 0. unknown role
 
-Padding section
+Trailing section (16 bytes + variable number )
 ---
 
-A lot of bytes to 0.
+Located at offset 16 + 5 * n1024Blocks * 1024
 
-Trailing section
----
+- __int32:__ magic1
+- __int32:__ nBitsForBlockMap = number of bits in the block map
+- __int32:__ n1024BlocksBis (must be == n1024Blocks)
+- __int32:__ magic2
 
-The last few bytes look like `00 00 00 00 X 00 00 00 X 00 00 00 00 00 00 00` where X is non 0 (often 1). Unknown role
+if magic1 == 0, then nBitsForBlockMap == n1024BlocksBis
+
+Otherwise, following those 16 trailer bytes, there is a bit array of at least (nBitsForBlockMap + 7) / 8 bytes. Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
 
 GDB files
 ===
