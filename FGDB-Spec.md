@@ -54,7 +54,7 @@ Following immediately: the description of the fields (repeated as many times as 
 - __utf16:__ name of the field
 - __ubyte:__ number of UTF-16 characters (not bytes) of the alias of the field. Might be 0
 - __utf16:__ alias of the field (ommitted if previous field is 0)
-- __ubyte:__ field type ( 0 = int16, 1 = int32, 2 = float32, 3 = float64, 4 = string, 5 = datetime, 6 = objectid, 7 = geometry, 8 = binary, 10/11 = UUID, 12 = XML )
+- __ubyte:__ field type ( 0 = int16, 1 = int32, 2 = float32, 3 = float64, 4 = string, 5 = datetime, 6 = objectid, 7 = geometry, 8 = binary, 9=raster, 10/11 = UUID, 12 = XML )
 
 The next bytes for the field description depend on the field type.
 
@@ -71,7 +71,6 @@ For field type = 6 (objectid),
 - __ubyte:__ unknown role = 2
 
 For field type = 7 (geometry),
-
 
 - __ubyte:__ unknown role = 0
 - __ubyte:__ flag = 6 or 7. If lsb is 1, the field can be null.
@@ -102,14 +101,33 @@ There are extra bytes whose organization seems to comply to the following ad-hoc
 5. Goto 1
 6. End
 
-
 For field type = 8 (binary),
 
 - __ubyte:__ unknown role
+- __ubyte:__ flag
+
+For field type = 9 (raster),
+
+- __ubyte:__ unknown role
+- __ubyte:__ flag. If lsb is 1, the field can be null.
+- __ubyte:__ number of UTF-16 characters (not bytes) of the following string
+- __utf16:__ string whose value seems to be "Raster Column"
+- __int16:__ length (in bytes) of the WKT string describing the SRS.
+- __string:__ WKT string describing the SRS Or `{B286C06B-0879-11D2-AACA-00C04FA33C20}` for no SRS .
+- __ubyte:__ flags. Value is generally 1 (has_z = has_m = false, generally for system tablea00000004.gdbtable ), 5 (has_z = true, has_m = false) or 7 (has_z = has_m = true)
+- __float64:__ xorigin
+- __float64:__ yorigin
+- __float64:__ xyscale
+- __float64:__ morigin (present only if has_m = True)
+- __float64:__ mscale (present only if has_m = True)
+- __float64:__ zorigin (present only if has_z = True)
+- __float64:__ zscale (present only if has_z = True)
+- __float64:__ xytolerance
+- __float64:__ mtolerance (present only if has_m = True)
+- __float64:__ ztolerance (present only if has_z = True)
 - __ubyte:__ unknown role
 
 For field type = 10, 11
-
 
 - __ubyte:__ width : 38
 - __ubyte:__ flag
@@ -310,10 +328,20 @@ The bytes of the geometry blob following this preamble depend of course on the g
 
     - __varint:__ `dz = dz + varint; z[i] = dz / zscale + zorigin`
 
+Binary (type = 8)
+---
+
+Number of bytes of the string as a __varuint__, followed by binary content
+
+Raster (type = 9)
+---
+
+__int32__ value ( constant to 1 ? )
+
 String (type=4) or XML (type=12)
 ---
 
-Number of bytes of the string as a varuint, followed by string content
+Number of bytes of the string as a __varuint__, followed by string content
 
 Other types
 ---
