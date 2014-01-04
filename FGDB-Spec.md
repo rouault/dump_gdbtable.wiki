@@ -1,4 +1,4 @@
-This is a work-in-progress reverse-engineered specification of .gdbtable and .gdbtablx files found in FileGDB datasets. It applies to FileGDB datasets v10, as well as earlier versions.
+This is a work-in-progress reverse-engineered specification of .gdbtable, .gdbtablx, .gdbindexes and .atx files found in FileGDB datasets. It generally applies to FileGDB datasets v10, as well as earlier versions, unless otherwise specified.
 
 Conventions
 ---
@@ -343,6 +343,17 @@ String (type=4) or XML (type=12)
 
 Number of bytes of the string as a __varuint__, followed by string content
 
+UUID (type=10 or 11)
+---
+
+16 bytes.
+
+The string representation is the following (printf like expression) :
+
+"{%02X%02X%02X%02X-%02X%02X-%02X%02X-%02X%02X-%02X%02X%02X%02X%02X%02X}",
+b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6], b[8], b[9],
+b[10], b[11], b[12], b[13], b[14], b[15]
+
 Other types
 ---
 
@@ -400,6 +411,106 @@ Located at offset 16 + 5 * n1024Blocks * 1024
 if magic1 == 0, then nBitsForBlockMap == n1024BlocksBis
 
 Otherwise, following those 16 trailer bytes, there is a bit array of at least (nBitsForBlockMap + 7) / 8 bytes. Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
+
+Specification of .gdbindexes files
+===
+
+.gdbindexes files list the indexes that may exist on certain fields of a
+.gdbtable. This only apply to FileGDB v10 .gdbindexes : v9 .gdbindexes have a
+different (and more complicated) structure.
+
+Header (4 bytes)
+---
+
+- __int32:__ number of indexes describes in the file
+
+Index description
+---
+
+The section starts immediately after the header (at offset 4) and is repeated
+as many times as they are indexes.
+
+- __uint32:__ number of UTF-16 characters for the following field
+- __utf16:__ suffix of the index file. If it's value is foo, the filename of the index is aXXXXXXXX.foo.atx
+- __int16:__ unknown role
+- __int16:__ unknown role
+- __int32:__ unknown role
+- __int16:__ unknown role
+- __int32:__ unknown role
+- __uint32:__ number of UTF-16 characters for the following field
+- __utf16:__ field name (or sometimes expression like "LOWER(Name)" as found in a00000001.gdbindexes)
+- __int16:__ unknown role
+
+Specification of .atx files
+===
+
+.atx files contain indexes for a field of a .gdbtable. The general idea is that the values that the field takes in the .gdbtable are listed in ascending order with the associated FID. .atx files are organized in pages of 4096 bytes and have a hierarchical organization whose depth depends on the size of the values of the field and the number of features of the table. The first page is 1, so page N is located at offset (N-1)*4096.
+
+The reading of .atx files must start with its trailing section.
+
+Trailing section (22 bytes)
+---
+
+- __byte:__ size in bytes of the values indexed (called size_value afterwards). This has a close relationship with the field type of the field being indexed. So for, int16 it is equal to 2. For int32: 4. For float32: 4. For float64: 8. For string: variable number that is a multiple of 2 (string values are encoded as UTF16 characters, so 2 bytes per character) and at maximum 160 bytes (80 characters). For datetime: 8. For UUID: 38 (
+the string representation is 38 bytes. See above). Indexing of binary or XML fields has not been studied (if it is possible !)
+- __byte:__ unknown role
+- __int32__: unknown role. Apparently always/often 1.
+- __uint32__: index depth >= 1. If it is 1 the first page directly references features. Otherwise the first page reference pages that reference pages referencing features (depth = 2), or pages that reference pages that reference pages that reference features (depth = 3), and so on...
+- __uint32__: number of features referenced in the file. Otherwise said number of features that have a non-null value for the field being indexed. Must not be greater than the number of valid features of the .gdbtable.
+- __int32__: unknown role. Apparently always/often 0.
+- __int32__: unknown role. Apparently always/often 1.
+
+The maximum number of features (or sub-pages references) in a page is :
+    nMaxPerPages = (4096 - 12) / (4 + size_value)
+
+The offset at which field values are found in a page is :
+    nOffsetFirstValInPage = 12 + nMaxPerPages * 4
+
+Page referencing features (4096 bytes)
+---
+
+For a given field value, if found in several features, the features are sorted by ascending ID.
+The structure of such a page is header section (12 bytes), followed by FID numbers (maximum of 4 * nMaxPerPages bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
+
+Header section structure (offset 0 in the page) :
+- __uint32__: presumably the number of the next page at the same depth. Not strictly needed to use the index
+- __uint32__: number of features referenced in the page (nFeatures). Not greater than nMaxPerPages
+- __uint32__: unknown role. Apparently always/often 0.
+
+FID section structure (offset 12 in the page) :
+- __uint32__: FID of the first feature referenced in the page
+- ...
+- __uint32__: FID ot the (nFeatures)th feature referenced in the page.
+
+Padding section of zeroes (size: nOffsetFirstValInPage - 12 - 4 * nFeatures)
+
+Values section structure (offset nOffsetFirstValInPage in the page):
+- type depending on the field (int16/int32/float32/float64/datetime as float64/string as UTF16 characters/UUID): value of field for the first feature referenced in the page
+- ...
+- type: value of field for the (nFeatures)th feature referenced in the page.
+
+Page referencing other pages (4096 bytes)
+---
+
+The structure of such a page is header section (4 bytes), followed by sub-pages numbers (maximum of 4 * (1 + nMaxPerPages) bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
+
+Header section structure (offset 0 in the page) :
+- __uint32__: presumably the number of the next page at the same depth. Not strictly needed to use the index
+- __uint32__: number of sub-pages referenced in the page (nSubPages). Not greater than nMaxPerPages
+
+Sub-pages number section (offset 8 in the page):
+- __uint32__: FID of the first sub-page referenced in the page
+- ...
+- __uint32__: FID of the (nSubPages)th feature referenced in the page.
+- __uint32__: FID of the (nSubPages+1)th feature referenced in the page (note: there is no maching value for that last sub-page number in the values section)
+
+Padding section of zeroes( size: nOffsetFirstValInPage - 8 - 4 * (nSubPages+1))
+
+Values section structure (offset nOffsetFirstValInPage in the page):
+- type depending on the field (int16/int32/float32/float64/datetime as float64/string as UTF16 characters/UUID): maximum value of field taken in the features referenced by the sub-page (and its potential sub-sub-pages) for the first sub-page referenced in the page
+- ...
+- type: maximum value of field taken in the features referenced by the sub-page (and its potential sub-sub-pages) for the (nSubPages)th sub-page referenced in the page
+
 
 GDB files
 ===
