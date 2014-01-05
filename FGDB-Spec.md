@@ -41,7 +41,7 @@ Fixed part
 
 - __int32:__ size of header in bytes (this field excluded)
 - __int32:__ version of the file ? Seems to be 3 for FGDB 9.X files and 4 for FGDB 10.X files
-- __ubyte:__ layer geometry type. 1 = point, 2 = multipoint, 3= (multi)polyline, 4 = (multi)polygon
+- __ubyte:__ layer geometry type. 0 = none, 1 = point, 2 = multipoint, 3= (multi)polyline, 4 = (multi)polygon, 9=multipatch
 - __3 bytes:__ `0x03 0x00 0x00` - unknown role
 - __int16:__ number of fields (including geometry field and implicit OBJECTID field)
 
