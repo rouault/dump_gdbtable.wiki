@@ -24,7 +24,8 @@ Header (40 bytes)
 
 - __4 bytes:__ `0x03 0x00 0x00 0x00` - unknown role. Constant among the files. Kind of signature ?
 - __int32:__ number of (valid) rows
-- __4 bytes:__ varying values - unknown role
+- __4 bytes:__ varying values - unknown role (TBC : these values are null field flags, like those described in the rows section. However, the bits in these flags are "1" if the value for ALL
+rows in the table for the field are null)
 - __4 bytes:__ `0x05 0x00 0x00 0x00` - unknown role. Constant among the files
 - __4 bytes:__ varying values - unknown role. Seems to be `0x00 0x00 0x00 0x00` for FGDB 10 files, but not for earlier versions
 - __4 bytes:__ 0x00 0x00 0x00 0x00 - unknown role. Constant among the files
