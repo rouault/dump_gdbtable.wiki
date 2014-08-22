@@ -380,8 +380,7 @@ Offset section
 
 The section starts immediately after the header (at offset 16) and is made of 5 x number_rows bytes. For each row,
 
-- __int32:__ offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted.
-- __ubyte:__ constant to 0. unknown role
+- __int40:__ offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted. __int40__ is made of a __int32__ with the 32 least significant bits followed by a 4th byte with the 8 most significant bits. So .gdbtable up to 1 TB can be addressed.
 
 If there is a bit array to represent the presence/absence of blocks of offsets for 1024 features, then the correct row iCorrectedRow in the index for the FID iRow+1 is given by :
 
