@@ -373,14 +373,14 @@ Header (16 bytes)
 - __4 bytes:__ `0x03 0x00 0x00 0x00` - unknown role. Constant among the files. Kind of signature ?
 - __int32:__ n1024Blocks = number of blocks of offsets for 1024 features that are present in that file.
 - __int32:__ number of rows, included deleted rows
-- __4 bytes:__ `0x05 0x00 0x00 0x00` - unknown role. Constant among the files. Kind of signature ?
+- __int32:__ size_offset = number of bytes to encode each feature offset. Must be 4 (.gdbtable up to 4GB), 5 (.gdbtable up to 1TB) or 6 (.gdbtable up to 256TB)
 
 Offset section
 ---
 
-The section starts immediately after the header (at offset 16) and is made of 5 x number_rows bytes. For each row,
+The section starts immediately after the header (at offset 16) and is made of size_offset x number_rows bytes. For each row,
 
-- __int40:__ offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted. __int40__ is made of a __int32__ with the 32 least significant bits followed by a 4th byte with the 8 most significant bits. So .gdbtable up to 1 TB can be addressed.
+- __int32__, __int40__ or __int48__: (depending on size_offset value) offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted. __int40__ is made of a __int32__ with the 32 least significant bits followed by a 4th byte with the 8 most significant bits. Similar for __int48__
 
 If there is a bit array to represent the presence/absence of blocks of offsets for 1024 features, then the correct row iCorrectedRow in the index for the FID iRow+1 is given by :
 
@@ -401,7 +401,7 @@ If there is a bit array to represent the presence/absence of blocks of offsets f
 Trailing section (16 bytes + variable number )
 ---
 
-Located at offset 16 + 5 * n1024Blocks * 1024
+Located at offset 16 + size_offset * n1024Blocks * 1024
 
 - __int32:__ magic1
 - __int32:__ nBitsForBlockMap = number of bits in the block map
