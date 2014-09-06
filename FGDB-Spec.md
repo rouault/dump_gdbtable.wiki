@@ -115,7 +115,7 @@ For field type = 9 (raster),
 - __utf16:__ string whose value seems to be "Raster Column"
 - __int16:__ length (in bytes) of the WKT string describing the SRS.
 - __string:__ WKT string describing the SRS Or `{B286C06B-0879-11D2-AACA-00C04FA33C20}` for no SRS .
-- __ubyte:__ flags. Value is generally 1 (has_z = has_m = false, generally for system tablea00000004.gdbtable ), 5 (has_z = true, has_m = false) or 7 (has_z = has_m = true)
+- __ubyte:__ flags. Value is generally 1 (has_z = has_m = false, generally for system tablea00000004.gdbtable ), 5 (has_z = true, has_m = false) or 7 (has_z = has_m = true). If 0, none of the following float64 values is present : the next one is the ubyte of unknown role.
 - __float64:__ xorigin
 - __float64:__ yorigin
 - __float64:__ xyscale
