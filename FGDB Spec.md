@@ -1,4 +1,4 @@
-This is a work-in-progress reverse-engineered specification of .gdbtable, .gdbtablx, .gdbindexes and .atx files found in FileGDB datasets. It generally applies to FileGDB datasets v10, as well as earlier versions, unless otherwise specified.
+This is a work-in-progress reverse-engineered specification of .gdbtable, .gdbtablx, .gdbindexes, .atx and .freelist files found in FileGDB datasets. It generally applies to FileGDB datasets v10, as well as earlier versions, unless otherwise specified.
 
 Conventions
 ---
@@ -511,6 +511,24 @@ Values section structure (offset nOffsetFirstValInPage in the page):
 - ...
 - type: maximum value of field taken in the features referenced by the sub-page (and its potential sub-sub-pages) for the (nSubPages)th sub-page referenced in the page
 
+Specification of .freelist files
+===
+
+.freelist files contain the offset to the holes (rows deleted, or old updates) in the associated .gdbtable file.  The file is rewritten after each edit session, with the most recent edit at the start of the file, and order being maintained during repeated edit operations.  The file is optional, and will be deleted when the fGDB is compacted.
+
+The file has 344 bytes of buffer at the end, and looks to be created in 4K blocks ( so, smallest is 4096 + 344 = 4440 bytes )
+
+Header (8 bytes)
+---
+- __int32__: number of rows
+- 4 bytes: 0xFFFFFFFF.  No apparent use
+
+Offset section
+---
+
+The section starts immediately after the header and is made of (4 + size_offset) x number_rows bytes. For each row,
+- __int32__: number of bytes
+- __int32__, __int40__ or __int48__: (depending on size_offset value) offset of the beginning of the row in the .gdbtable file. int40 is made of a int32 with the 32 least significant bits followed by a 4th byte with the 8 most significant bits. Similar for int48
 
 GDB files
 ===
