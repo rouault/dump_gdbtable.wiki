@@ -523,7 +523,7 @@ The following facts have been collected (warning: some might actually be wrong, 
 * for 2 table with identical points (for example a grid of 361x181 points in [-180,180]*[-90,90])), it seems that the XORIGIN, YORIGIN and XYSCALE parameters have no impact on the values of the 8 bytes
 * features seem to be sorted by ascending x coordinates, and for equal x, by descending y
 * the structure of the 8 bytes seem to be 4 bytes for y following by 4 bytes for x on some examples, but not exactly on some other tests. So maybe there are varying integers involved.
-* if generating a layer of 361x181 points aligned on the grid [-180,180]*[-90,90]), and a similar layer where the points are replaced by degenerated rectangles whose all 4 coordinates are in fact a single point coordinate, the 8 bytes differ for matching features among the 2 layers.
+* if generating a layer of 361x181 points aligned on the grid [-180,180]*[-90,90]), and a similar layer where the points are replaced by degenerated rectangles (or lines) whose all 4 coordinates are in fact a single point coordinate, the 8 bytes differ for matching features among the 2 layers.
 
 Specification of .freelist files
 ===
