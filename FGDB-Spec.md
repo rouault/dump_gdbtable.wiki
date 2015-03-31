@@ -511,6 +511,20 @@ Values section structure (offset nOffsetFirstValInPage in the page):
 - ...
 - type: maximum value of field taken in the features referenced by the sub-page (and its potential sub-sub-pages) for the (nSubPages)th sub-page referenced in the page
 
+*Partial* specification of .spx files
+===
+
+Note: this section collects known facts about .spx files, but the reverse engineering is only partial, so nothing really useful can be made of it for now.
+
+.spx files contain the spatial index for the geometry field of a .gdbtable. With high confidence, on can tell they have exactly the same structure as .atx files: same trailing section of 22 bytes, same principle of pages of 4096 byte, with either pages referencing other pages (depth > 0) or pages referencing features (depth = 0). The payload being indexed is 8 bytes (size_value = 8). The key is to understand how those 8 bytes are built from the feature geometry (and presumably characteristics of the spatial reference system object)
+
+The following facts have been collected (warning: some might actually be wrong, or dependant of other conditions!) :
+* for a table with points at the same location, the 8 bytes are set to 0
+* for 2 table with identical points (for example a grid of 361x181 points in [-180,180]*[-90,90])), it seems that the XORIGIN, YORIGIN and XYSCALE parameters have no impact on the values of the 8 bytes
+* features seem to be sorted by ascending x coordinates, and for equal x, by descending y
+* the structure of the 8 bytes seem to be 4 bytes for y following by 4 bytes for x on some examples, but not exactly on some other tests. So maybe there are varying integers involved.
+* if generating a layer of 361x181 points aligned on the grid [-180,180]*[-90,90]), and a similar layer where the points are replaced by degenerated rectangles whose all 4 coordinates are in fact a single point coordinate, the 8 bytes differ for matching features among the 2 layers.
+
 Specification of .freelist files
 ===
 
