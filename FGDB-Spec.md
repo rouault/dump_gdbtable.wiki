@@ -102,6 +102,8 @@ There are extra bytes whose organization seems to comply to the following ad-hoc
 5. Goto 1
 6. End
 
+Note: it seems that if at least 3 float64 values are read from the above algorithm, the 2 first ones correspond to the zmin of layer extent and zmax of layer extent (might be NaN), when the layer is of 2.5D geometry type.
+
 For field type = 8 (binary),
 
 - __ubyte:__ unknown role
@@ -602,7 +604,7 @@ For FileGDB v9, the first 36 (`a00000001` to `a00000024`) files seem to be reser
 
 - `a00000003` : `GDB_SpatialRefs`. Identical to v10
 
-- `a00000004` : `GDB_Release`. Contains a single record : `Major` = 2, `Minor` = 2, `Bugfix` = 0 (TBC)
+- `a00000004` : `GDB_Release`. Contains a single record : for v9.2 databases: `Major` = 2, `Minor` = 2, `Bugfix` = 0. For v9.3 databases: `Major` = 2, `Minor` = 3, `Bugfix` = 0 
 
 - `a00000005` : `GDB_FeatureDataset`
 
