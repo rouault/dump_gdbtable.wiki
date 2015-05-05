@@ -410,9 +410,9 @@ Located at offset 16 + size_offset * n1024Blocks * 1024
 - __int32:__ n1024BlocksBis (must be == n1024Blocks)
 - __int32:__ magic2
 
-if magic1 == 0, then nBitsForBlockMap == n1024BlocksBis
+if magic1 == 0, then nBitsForBlockMap == n1024BlocksBis and magic2 seems to be set to 0
 
-Otherwise, following those 16 trailer bytes, there is a bit array of at least (nBitsForBlockMap + 7) / 8 bytes. Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
+Otherwise (magic1 seems to be set to 32, magic2 value is generally small, but actual value seems to be ignored?), following those 16 trailer bytes, there is a bit array of at least (nBitsForBlockMap + 7) / 8 bytes. Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
 
 Specification of .gdbindexes files
 ===
