@@ -373,8 +373,8 @@ Header (16 bytes)
 ---
 
 - __4 bytes:__ `0x03 0x00 0x00 0x00` - unknown role. Constant among the files. Kind of signature ?
-- __int32:__ n1024Blocks = number of blocks of offsets for 1024 features that are present in that file.
-- __int32:__ number of rows, included deleted rows
+- __int32:__ n1024BlocksPresent = number of blocks of offsets for 1024 features that are effectively present in that file (ie sparse blocks are not counted in that number).
+- __int32:__ number_of_rows : number of rows, included deleted rows
 - __int32:__ size_offset = number of bytes to encode each feature offset. Must be 4 (.gdbtable up to 4GB), 5 (.gdbtable up to 1TB) or 6 (.gdbtable up to 256TB)
 
 Offset section
@@ -384,7 +384,7 @@ The section starts immediately after the header (at offset 16) and is made of si
 
 - __int32__, __int40__ or __int48__: (depending on size_offset value) offset of the beginning of the row in the .gdbtable file, or 0 if the row is deleted. __int40__ is made of a __int32__ with the 32 least significant bits followed by a 4th byte with the 8 most significant bits. Similar for __int48__
 
-If there is a bit array to represent the presence/absence of blocks of offsets for 1024 features, then the correct row iCorrectedRow in the index for the FID iRow+1 is given by :
+If there is a bit array (bitmap) to represent the presence/absence of blocks of offsets for 1024 features, then the correct row iCorrectedRow in the index for the FID iRow+1 is given by :
 
 >
             GUInt32 nCountBlocksBefore = 0;
@@ -403,16 +403,16 @@ If there is a bit array to represent the presence/absence of blocks of offsets f
 Trailing section (16 bytes + variable number )
 ---
 
-Located at offset 16 + size_offset * n1024Blocks * 1024
+Located at offset 16 + size_offset * n1024BlocksPresent * 1024
 
-- __int32:__ magic1
-- __int32:__ nBitsForBlockMap = number of bits in the block map
-- __int32:__ n1024BlocksBis (must be == n1024Blocks)
-- __int32:__ magic2
+- __int32:__ nBitmapInt32Words = number of int32 words for the bitmap (rounded to the next multiple of 32)
+- __int32:__ n1024BlocksTotal = (number_of_rows + 1023) / 1024. In the case where there's a bitmap, this is also nBitsForBlockMap = number of bits in the block map.
+- __int32:__ n1024BlocksPresentBis (must be == n1024BlocksPresent of the header)
+- __int32:__ nUsefulBitmapIn32Words = number of int32 words in the bitmap where there's at least a non-zero bit. Said otherwise, all following words until the end of the bitmap are 0. Doesn't seem to be used by proprietary implementations.
 
-if magic1 == 0, then nBitsForBlockMap == n1024BlocksBis and magic2 seems to be set to 0
+if nBitmapInt32Words == 0 (no bitmap), then n1024BlocksTotal == n1024BlocksPresentBis ( == n1024BlocksPresent) and nUsefulBitmapIn32Words = 0 
 
-Otherwise (magic1 seems to be set to 32, magic2 value is generally small, but actual value seems to be ignored?), following those 16 trailer bytes, there is a bit array of at least (nBitsForBlockMap + 7) / 8 bytes. Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
+Otherwise, following those 16 trailer bytes, there is a bit array of at least (n1024BlocksTotal + 7) / 8 bytes (in practice its size is rounded to the next muliple of 32 int32 words). Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
 
 Specification of .gdbindexes files
 ===
