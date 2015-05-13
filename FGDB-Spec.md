@@ -475,7 +475,7 @@ For a given field value, if found in several features, the features are sorted b
 The structure of such a page is header section (12 bytes), followed by FID numbers (maximum of 4 * nMaxPerPages bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
 
 Header section structure (offset 0 in the page) :
-- __uint32__: presumably the number of the next page at the same depth. Not strictly needed to use the index
+- __uint32__: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index
 - __uint32__: number of features referenced in the page (nFeatures). Not greater than nMaxPerPages
 - __uint32__: unknown role. Apparently always/often 0.
 
@@ -497,14 +497,14 @@ Page referencing other pages (4096 bytes)
 The structure of such a page is header section (4 bytes), followed by sub-pages numbers (maximum of 4 * (1 + nMaxPerPages) bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
 
 Header section structure (offset 0 in the page) :
-- __uint32__: presumably the number of the next page at the same depth. Not strictly needed to use the index
+- __uint32__: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index
 - __uint32__: number of sub-pages referenced in the page (nSubPages). Not greater than nMaxPerPages
 
 Sub-pages number section (offset 8 in the page):
-- __uint32__: FID of the first sub-page referenced in the page
+- __uint32__: ID of the first sub-page referenced in the page
 - ...
-- __uint32__: FID of the (nSubPages)th feature referenced in the page.
-- __uint32__: FID of the (nSubPages+1)th feature referenced in the page (note: there is no maching value for that last sub-page number in the values section)
+- __uint32__: ID of the (nSubPages)th sub-page referenced in the page.
+- __uint32__: ID of the (nSubPages+1)th sub-page referenced in the page (note: there is no maching value for that last sub-page number in the values section)
 
 Padding section of zeroes( size: nOffsetFirstValInPage - 8 - 4 * (nSubPages+1))
 
