@@ -433,7 +433,7 @@ The section starts immediately after the header (at offset 4) and is repeated
 as many times as they are indexes.
 
 - __uint32:__ number of UTF-16 characters for the following field
-- __utf16:__ suffix of the index file. If it's value is foo, the filename of the index is aXXXXXXXX.foo.atx
+- __utf16:__ suffix of the index file. If it's value is foo, the filename of the index is aXXXXXXXX.foo.atx (unless the index is FDO_OBJECTID in which case the index is the .gdbtablx file, or FDO_SHAPE in which case the index is the .spx file)
 - __int16:__ unknown role
 - __int16:__ unknown role
 - __int32:__ unknown role
@@ -458,7 +458,7 @@ the string representation is 38 bytes. See above). Indexing of binary or XML fie
 - __byte:__ unknown role
 - __int32__: unknown role. Apparently always/often 1.
 - __uint32__: index depth >= 1. If it is 1 the first page directly references features. Otherwise the first page reference pages that reference pages referencing features (depth = 2), or pages that reference pages that reference pages that reference features (depth = 3), and so on...
-- __uint32__: number of features referenced in the file. Otherwise said number of features that have a non-null value for the field being indexed. Must not be greater than the number of valid features of the .gdbtable.
+- __uint32__: number of features referenced in the file. Otherwise said number of features that have a non-null value for the field being indexed. Must not be greater than the number of valid features of the .gdbtable. It has been observed that  (with FileGDB SDK 1.3) this value is not relieable for an index that has been built while features are inserted, if the values inserted are not in increasing order.
 - __int32__: unknown role. Apparently always/often 0.
 - __int32__: unknown role. Apparently always/often 1.
 
