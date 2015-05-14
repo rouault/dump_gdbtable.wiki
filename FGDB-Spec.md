@@ -526,6 +526,7 @@ The following facts have been collected (warning: some might actually be wrong, 
 * features seem to be sorted by ascending x coordinates, and for equal x, by descending y
 * the structure of the 8 bytes seem to be 4 bytes for y following by 4 bytes for x on some examples, but not exactly on some other tests. So maybe there are varying integers involved.
 * if generating a layer of 361x181 points aligned on the grid [-180,180]*[-90,90]), and a similar layer where the points are replaced by degenerated rectangles (or lines) whose all 4 coordinates are in fact a single point coordinate, the 8 bytes differ for matching features among the 2 layers.
+* a feature can be referenced more than once (presumably depending on its bounding box, seen on a polygon layer)
 
 Specification of .freelist files
 ===
