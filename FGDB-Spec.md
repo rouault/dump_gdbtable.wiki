@@ -356,6 +356,8 @@ The string representation is the following (printf like expression) :
 b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6], b[8], b[9],
 b[10], b[11], b[12], b[13], b[14], b[15]
 
+(This is the standard way winapi handles CLSID to string conversions through CLSIDFromString16. See e.g. wine implementation at https://github.com/wine-mirror/wine/blob/6d801377055911d914226a3c6af8d8637a63fa13/dlls/compobj.dll16/compobj.c#L380 )
+
 Other types
 ---
 
