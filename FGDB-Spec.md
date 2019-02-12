@@ -75,7 +75,7 @@ For field type = 7 (geometry),
 - __ubyte:__ unknown role = 0
 - __ubyte:__ flag = 6 or 7. If lsb is 1, the field can be null.
 - __int16:__ length (in bytes) of the WKT string describing the SRS.
-- __string:__ WKT string describing the SRS Or `{B286C06B-0879-11D2-AACA-00C04FA33C20}` for no SRS .
+- __string:__ WKT string describing the SRS Or `{B286C06B-0879-11D2-AACA-00C04FA33C20}` for no SRS (which corresponds to the COM CLSID for the ESRI UnknownCoordinateSystem class [http://desktop.arcgis.com/en/arcobjects/latest/net/webframe.htm#UnknownCoordinateSystem.htm](http://desktop.arcgis.com/en/arcobjects/latest/net/webframe.htm#UnknownCoordinateSystem.htm).
 - __ubyte:__ flags. Value is generally 1 (has_z = has_m = false, generally for system tablea00000004.gdbtable ), 5 (has_z = true, has_m = false) or 7 (has_z = has_m = true)
 - __float64:__ xorigin
 - __float64:__ yorigin
