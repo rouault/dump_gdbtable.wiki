@@ -127,6 +127,7 @@ If geometry has m values:
 - __float64:__ mmin of layer extent (might be NaN)
 - __float64:__ mmax of layer extent (might be NaN)
 
+Then, values relating to the spatial index for the field:
 - a byte always at 0 (possibly an indicator of existence of spatial index or its type?)
 - a uint32 whose value is 1, 2 or 3, indicating the number of spatial grid sizes (see e.g. http://desktop.arcgis.com/en/arcmap/10.3/tools/data-management-toolbox/add-spatial-index.htm for more details about spatial grid sizes)
 - for each grid size, __float64: spatial index grid resolution at this level
