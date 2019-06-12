@@ -40,9 +40,36 @@ Fixed part
 ---
 
 - __int32:__ size of header in bytes (this field excluded)
-- __int32:__ version of the file ? Seems to be 3 for FGDB 9.X files and 4 for FGDB 10.X files
-- __ubyte:__ layer geometry type. 0 = none, 1 = point, 2 = multipoint, 3= (multi)polyline, 4 = (multi)polygon, 9=multipatch
-- __3 bytes:__ `0x03 0x00 0x00` - unknown role
+- __int32:__ version of the file. 3 for FGDB 9.X files and 4 for FGDB 10.X files. No other known values.
+- __uint32:__ layer flags, including geometry type:
+  - bits 0 - 7: (i.e. flag & 0xff) geometry type:
+    - 0 = none
+    - 1 = point
+    - 2 = multipoint
+    - 3 = (multi)polyline
+    - 4 = (multi)polygon
+    - 5 = rectangle (envelope)
+    - 6 = "path"
+    - 7 = mixed/any geometry type
+    - 9 = multipatch
+    - 11 = ring
+    - 13 = line
+    - 14 = circular arc
+    - 15 = bezier curves
+    - 16 = elliptic curves
+    - 17 = geometry collection (any types) 
+    - 18 = triangle strip
+    - 19 = triangle fan
+    - 20 = ray
+    - 21 = sphere
+    - 22 = TIN
+  - bit 8: encoding, is set for all known versions of the database
+  - bit 9: (or bits 10 or 12) likely an indicator of whether the database uses "high precision storage" or not. Always 1 in all encountered files, and according to the ESRI docs, it hasn't been possible to make low precision gdbs since 9.2
+  - bit 10: possibly storage type, see bit 9
+  - bit 11: unknown
+  - bit 12: possibly storage type, see bit 9
+  - bit 30: geometry has M values
+  - bit 31: geometry has Z values
 - __int16:__ number of fields (including geometry field and implicit OBJECTID field)
 
 Repeated part (per field)
