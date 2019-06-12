@@ -119,16 +119,17 @@ For field type = 7 (geometry),
 - __float64:__ xmax of layer extent (might be NaN)
 - __float64:__ ymax of layer extent (might be NaN)
 
-There are extra bytes whose organization seems to comply to the following ad-hoc algorithm (seems to work in practice, but it is obvious we have not yet understood how this works really due to the various hacks in it) :
+If geometry has z values:
+- __float64:__ zmin of layer extent (might be NaN)
+- __float64:__ zmax of layer extent (might be NaN)
 
-1. Read 5 bytes
-2. If those bytes are `0x00 XXX 0x00 0x00 0x00` where XXX=0x01, 0x02 or 0x03, then read XXX * float64 values and go to 6.
-3. Otherwise, rewind those 5 bytes
-4. Read a float64 value
-5. Goto 1
-6. End
+If geometry has m values:
+- __float64:__ mmin of layer extent (might be NaN)
+- __float64:__ mmax of layer extent (might be NaN)
 
-Note: it seems that if at least 3 float64 values are read from the above algorithm, the 2 first ones correspond to the zmin of layer extent and zmax of layer extent (might be NaN), when the layer is of 2.5D geometry type.
+- a byte always at 0 (possibly an indicator of existence of spatial index or its type?)
+- a uint32 whose value is 1, 2 or 3, indicating the number of spatial grid sizes (see e.g. http://desktop.arcgis.com/en/arcmap/10.3/tools/data-management-toolbox/add-spatial-index.htm for more details about spatial grid sizes)
+- for each grid size, __float64: spatial index grid resolution at this level
 
 For field type = 8 (binary),
 
@@ -156,7 +157,7 @@ For field type = 9 (raster),
 - __float64:__ ztolerance (present only if has_z = True)
 - __ubyte:__ unknown role
 
-For field type = 10, 11
+For field type = 10, 11 (UUID)
 
 - __ubyte:__ width : 38
 - __ubyte:__ flag
