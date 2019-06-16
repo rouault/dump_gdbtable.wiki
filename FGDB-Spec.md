@@ -647,6 +647,58 @@ For FileGDB v9, the first 36 (`a00000001` to `a00000024`) files seem to be reser
 
 Globally for v9 files, the main interesting reserved table seems to be the `GDB_SystemCatalog` to establish the link between the layer name and its associated .gdbtable file. Using `a00000007` in conjunction with `a00000006` might be needed in case there are user table of other table types listed in the `GDB_SystemCatalog` that are not vector tables (rasters, relationships, ...)
 
+Compressed Tables
+===
+
+Compressed tables are indicated by the presence of a ".cdf" file, which contains a compressed version of a layer. The encoding of CDF tables is significantly different from standard GDB tables.
+
+Header
+---
+- __uint32__: File identifier, either 0x43444623 or 0x43444632
+- __uint32__: Flags. If flags & 0xff00 == 0x1000, then the table is version 10. If it's 0x0900, if a version 9 table.
+- 16 bytes: unknown
+- For version 9 only: __uint32__: codepage. The code page value & 0xffff should be one of 0x2ff, 0x3ff, 0x4ff or 0x5ff
+- __varint16__: Offset for file TOC
+
+TOC
+---
+- __varuint__: Number of objects in TOC
+
+For each object in TOC:
+- 16 bytes: object GUID, where GUID may be 0x010000000000000000000000000000 for "CDF Block", 0x02: "CDF Log", 0x03...: "CDF SINFO", 0x04...: "CDF_TABINFO", 0x14...: "SDC Block", 0x15...: "SDC PHYS", 0x16...: "SDC LOG". There's at most one of each of block, log, sinfo, tabinfo, phys. There MUST be a BLOCK and LOG entry, and for v9 files, there must also be a "SDC PHYS" entry.
+- __varint16__: Offset of object in file
+
+Field Info
+---
+First, seek to LOG offset from TOC
+- __varuint__: Field count
+- 16 bytes: unknown
+
+For each field:
+- __varuint__: number of UTF-16 characters (not bytes) of the name of the field
+- __utf16__: name of the field
+- __varuint__: field type. These differ from standard GDB field types. Where 1 = INT16, 4 = OBJECTID, 5 = FLOAT32, 6 = FLOAT64, 7 = STRING, 8 = GEOMETRY, 9 = DATETIME, 10 = UUID1, 12 = BINARY, 16 = RASTER, 17 = UUID2
+- __varuint__: unknown
+
+For field type 4 (OBJECTID):
+- __varuint__: unknown
+
+For field type 5 or 6 (FLOAT32/FLOAT64)
+- __varuint__: unknown
+- __varuint__: unknown
+
+For field type 8 (GEOMETRY):
+- __varuint__: unknown
+
+For all field types
+- __varuint__: unknown, must be 0
+- 16 unknown bytes
+
+
+
+ 
+
+
 License
 ===
 
