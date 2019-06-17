@@ -656,7 +656,7 @@ Header
 ---
 - __uint32__: File identifier, either 0x43444623 or 0x43444632
 - __uint32__: Flags. If flags & 0xff00 == 0x1000, then the table is version 10. If it's 0x0900, if a version 9 table.
-- 16 bytes: unknown
+- 16 bytes: Unique table UUID (See UUID field interpretation above for explanation)
 - For version 9 only: __uint32__: codepage. The code page value & 0xffff should be one of 0x2ff, 0x3ff, 0x4ff or 0x5ff
 - __varint16__: Offset for file TOC
 
@@ -694,7 +694,11 @@ For all field types
 - __varuint__: unknown, must be 0
 - 16 unknown bytes
 
-
+Table Info
+---
+First, seek to TABINFO offset from TOC
+- __varuint__: number of UTF-16 characters (not bytes) of the name of the table
+- __utf16__: name of the table
 
  
 
