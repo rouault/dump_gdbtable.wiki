@@ -665,7 +665,7 @@ TOC
 - __varuint__: Number of objects in TOC
 
 For each object in TOC:
-- 16 bytes: object GUID, where GUID may be 0x010000000000000000000000000000 for "CDF Block", 0x02: "CDF Log", 0x03...: "CDF SINFO", 0x04...: "CDF_TABINFO", 0x14...: "SDC Block", 0x15...: "SDC PHYS", 0x16...: "SDC LOG". There's at most one of each of block, log, sinfo, tabinfo, phys. There MUST be a BLOCK and LOG entry, and for v9 files, there must also be a "SDC PHYS" entry.
+- 16 bytes: object GUID, where GUID may be 0x010000000000000000000000000000 for "CDF Block", 0x02: "CDF Log", 0x03...: "CDF SINFO" (spatial information), 0x04...: "CDF_TABINFO" (table information), 0x14...: "SDC Block", 0x15...: "SDC PHYS", 0x16...: "SDC LOG". There's at most one of each of block, log, sinfo, tabinfo, phys. There MUST be a BLOCK and LOG entry, and for v9 files, there must also be a "SDC PHYS" entry.
 - __varint16__: Offset of object in file
 
 Field Info
@@ -700,8 +700,19 @@ First, seek to TABINFO offset from TOC
 - __varuint__: number of UTF-16 characters (not bytes) of the name of the table
 - __utf16__: name of the table
 
- 
+Spatial Info
+---
+First, seek to SINFO offset from TOC
+- __float64:__ x min (Extent of layer)
+- __float64:__ y min
+- __float64:__ x max
+- __float64:__ y max
+- __float64:__ unknown -- maybe resolution?
 
+If z or m present, looks like two more sets of doubles for each -- likely z/m min/max, but unknown which order
+
+- __varuint__: number of UTF-16 characters (not bytes) of the WKT definition of the table's SRS
+- __utf16__: WKT definition of table's SRS
 
 License
 ===
