@@ -1,4 +1,4 @@
-This is a work-in-progress reverse-engineered specification of .gdbtable, .gdbtablx, .gdbindexes, .atx and .freelist files found in FileGDB datasets. It generally applies to FileGDB datasets v10, as well as earlier versions, unless otherwise specified.
+This is a work-in-progress reverse-engineered specification of .gdbtable, .gdbtablx, .gdbindexes, .atx, .spx and .freelist files found in FileGDB datasets. It generally applies to FileGDB datasets v10, as well as earlier versions, unless otherwise specified.
 
 Conventions
 ---
@@ -103,7 +103,10 @@ For field type = 7 (geometry),
 - __ubyte:__ flag = 6 or 7. If lsb is 1, the field can be null.
 - __int16:__ length (in bytes) of the WKT string describing the SRS.
 - __string:__ WKT string describing the SRS Or `{B286C06B-0879-11D2-AACA-00C04FA33C20}` for no SRS (which corresponds to the COM CLSID for the ESRI UnknownCoordinateSystem class [http://desktop.arcgis.com/en/arcobjects/latest/net/webframe.htm#UnknownCoordinateSystem.htm](http://desktop.arcgis.com/en/arcobjects/latest/net/webframe.htm#UnknownCoordinateSystem.htm).
-- __ubyte:__ flags. Value is generally 1 (has_z = has_m = false, generally for system tablea00000004.gdbtable ), 5 (has_z = true, has_m = false) or 7 (has_z = has_m = true)
+- __ubyte:__ flags. Combination of values:
+   * (1<<0) seems to be systematically set (only bit for system table a00000004.gdbtable )
+   * (1<<2) indicates has_z = true
+   * (1<<4) indicates has_m = true
 - __float64:__ xorigin
 - __float64:__ yorigin
 - __float64:__ xyscale
@@ -119,18 +122,18 @@ For field type = 7 (geometry),
 - __float64:__ xmax of layer extent (might be NaN)
 - __float64:__ ymax of layer extent (might be NaN)
 
-If geometry has z values:
+If geometry has z values (bit 31 of layer geometry type flags):
 - __float64:__ zmin of layer extent (might be NaN)
 - __float64:__ zmax of layer extent (might be NaN)
 
-If geometry has m values:
+If geometry has m values (bit 30 of layer geometry type flags):
 - __float64:__ mmin of layer extent (might be NaN)
 - __float64:__ mmax of layer extent (might be NaN)
 
 Then, values relating to the spatial index for the field:
-- a byte always at 0 (possibly an indicator of existence of spatial index or its type?)
-- a uint32 whose value is 1, 2 or 3, indicating the number of spatial grid sizes (see e.g. http://desktop.arcgis.com/en/arcmap/10.3/tools/data-management-toolbox/add-spatial-index.htm for more details about spatial grid sizes)
-- for each grid size, __float64: spatial index grid resolution at this level
+- a __byte__ always at 0 (possibly an indicator of existence of spatial index or its type?)
+- a __uint32__ whose value is 1, 2 or 3, indicating the number of spatial grid sizes (see e.g. http://desktop.arcgis.com/en/arcmap/10.3/tools/data-management-toolbox/add-spatial-index.htm for more details about spatial grid sizes)
+- for each grid size, __float64__: spatial index grid resolution at this level (referenced as grid_size[] in later section describing .spx files). ESRI software enforces grid_size[1] >= 3 * grid_size[0] and grid_size[2] >= 3 * grid_size[1]
 
 For field type = 8 (binary),
 
@@ -505,7 +508,7 @@ For a given field value, if found in several features, the features are sorted b
 The structure of such a page is header section (12 bytes), followed by FID numbers (maximum of 4 * nMaxPerPages bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
 
 Header section structure (offset 0 in the page) :
-- __uint32__: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index
+- __uint32__: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index (under the assumption that if index_depth == 1, there is a single feature page, and for higher index depth, all feature-referencing pages are referenced from page referencing pages. Such assumption seems to match with how indices are generated, and is a good practice for efficient hiearchical indexing)
 - __uint32__: number of features referenced in the page (nFeatures). Not greater than nMaxPerPages
 - __uint32__: unknown role. Apparently always/often 0.
 
@@ -527,7 +530,7 @@ Page referencing other pages (4096 bytes)
 The structure of such a page is header section (4 bytes), followed by sub-pages numbers (maximum of 4 * (1 + nMaxPerPages) bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
 
 Header section structure (offset 0 in the page) :
-- __uint32__: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index
+- __uint32__: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index (under the assumption that such a page is always referenced from a page upper in the hierarchy if there are several at that depth. Such assumption seems to match with how indices are generated, and is a good practice for efficient hiearchical indexing)
 - __uint32__: number of sub-pages referenced in the page (nSubPages). Not greater than nMaxPerPages
 
 Sub-pages number section (offset 8 in the page):
@@ -543,20 +546,26 @@ Values section structure (offset nOffsetFirstValInPage in the page):
 - ...
 - type: maximum value of field taken in the features referenced by the sub-page (and its potential sub-sub-pages) for the (nSubPages)th sub-page referenced in the page
 
-*Partial* specification of .spx files
+Specification of .spx files
 ===
 
-Note: this section collects known facts about .spx files, but the reverse engineering is only partial, so nothing really useful can be made of it for now.
+.spx files contain the spatial index for the geometry field of a .gdbtable. They have exactly the same structure as .atx files: same trailing section of 22 bytes, same principle of pages of 4096 byte, with either pages referencing other pages (depth > 0) or pages referencing features (depth = 0). The payload being indexed is a 64-bit integer number (size_value = 8).
 
-.spx files contain the spatial index for the geometry field of a .gdbtable. With high confidence, on can tell they have exactly the same structure as .atx files: same trailing section of 22 bytes, same principle of pages of 4096 byte, with either pages referencing other pages (depth > 0) or pages referencing features (depth = 0). The payload being indexed is 8 bytes (size_value = 8). The key is to understand how those 8 bytes are built from the feature geometry (and presumably characteristics of the spatial reference system object)
+It is built from (x,y) georeferenced coordinates and a grid number (grid_no) : point(x,y,grid_no) = (grid_no << 62) | (scaled_x << 31) | scaled_y
 
-The following facts have been collected (warning: some might actually be wrong, or dependant of other conditions!) :
-* for a table with points at the same location, the 8 bytes are set to 0
-* for 2 table with identical points (for example a grid of 361x181 points in [-180,180]*[-90,90])), it seems that the XORIGIN, YORIGIN and XYSCALE parameters have no impact on the values of the 8 bytes
-* features seem to be sorted by ascending x coordinates, and for equal x, by descending y
-* the structure of the 8 bytes seem to be 4 bytes for y following by 4 bytes for x on some examples, but not exactly on some other tests. So maybe there are varying integers involved.
-* if generating a layer of 361x181 points aligned on the grid [-180,180]*[-90,90]), and a similar layer where the points are replaced by degenerated rectangles (or lines) whose all 4 coordinates are in fact a single point coordinate, the 8 bytes differ for matching features among the 2 layers.
-* a feature can be referenced more than once (presumably depending on its bounding box, seen on a polygon layer)
+where grid_no = 0, 1, 2 (grid_no must be strictly lower that len(grid_size), where grid_size[] is the array giving the spatial grid resolution)
+and   scale_x = int(floor(x / grid_size[grid_no] + (2**29)) / (grid_size[grid_no] / grid_size[0])))
+and   scale_y = int(floor(y / grid_size[grid_no] + (2**29)) / (grid_size[grid_no] / grid_size[0])))
+
+Note: for the purpose of building this number, it is convenient to consider it as a unsigned quantity, especially when grid_no = 2, which sets the most-significant-bit, but sorting purposes in the .spx file, it has been found that this number if considered as a signed quantity.
+
+In regular layers of sample files studied, it has been found that len(grid_size) == 1. It appears however that for FileGDB v10, the a0000004 system table can have up to 3 grid sizes.
+
+The principle of spatial indexing consists in "rasterizing" the geometries on the spatial index grid(s) and indexing the 64-bit quantities corresponding to those rasterized points. Consequently for a non-punctual geometry, its FID may appear several times in the file. For a given 64-bit quantity, features appear in increasing FID in the .spx file.
+
+On the read size, when interested in geometries that intersect the (minx, miny, maxx, maxy) envelope, one must search the index for indexed values in [point(x,miny,grid_no), point(x,maxy,grid_no)] for x in [minx, maxx] and grid_no in [0, len(grid_size()-1]).
+
+One can see that if grid_size[] values are not carefully choosen, the size of the .spx file may be huge. A polygon with a large extent can correspond to a big number of indexed values. It is difficult to completely assert the strategy used for indexing when len(grid_size[]) > 1, but presumbably, from an example of a a0000004 system table, it would appear that features that would cause too many values to be generated at grid_no = 0 are rather indexed with grid_no = 1 or 2. On the read side, our assumption is that one should search indexed values for grid_no = 0 ... len(grid_size[])-1, and not only at grid_no = 0 even if there are matches at the resolution.
 
 Specification of .freelist files
 ===
