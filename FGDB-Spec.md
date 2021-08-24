@@ -374,7 +374,7 @@ If raster field definition has is_managed = 1:
   - __uint32:__ : raster ID (points to auxiliary tables)
 
 If raster field definition has is_managed = 0:
-  - __varuint:__ number of UTF-16 characters (not bytes) for next string
+  - __varuint:__ number of bytes (not characters!) of next string
   - __utf16:__ path to the raster
 
 String (type=4) or XML (type=12)
