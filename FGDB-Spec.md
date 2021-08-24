@@ -159,7 +159,7 @@ For field type = 9 (raster),
 - __float64:__ xytolerance
 - __float64:__ mtolerance (present only if has_m = True)
 - __float64:__ ztolerance (present only if has_z = True)
-- __ubyte:__ unknown role
+- __ubyte:__ is_managed (1=if raster is managed within filegdb, 0=if raster is stored externally)
 
 For field type = 10, 11 (UUID)
 
@@ -370,7 +370,12 @@ Number of bytes of the string as a __varuint__, followed by binary content
 Raster (type = 9)
 ---
 
-__int32__ value ( constant to 1 ? )
+If raster field definition has is_managed = 1:
+  - __uint32:__ : raster ID (points to auxiliary tables)
+
+If raster field definition has is_managed = 0:
+  - __varuint:__ number of UTF-16 characters (not bytes) for next string
+  - __utf16:__ path to the raster
 
 String (type=4) or XML (type=12)
 ---
