@@ -473,7 +473,6 @@ as many times as they are indexes.
 - __uint32:__ number of UTF-16 characters for the following field
 - __utf16:__ suffix of the index file. If it's value is foo, the filename of the index is aXXXXXXXX.foo.atx (unless the index is FDO_OBJECTID in which case the index is the .gdbtablx file, or FDO_SHAPE in which case the index is the .spx file)
 - __int16:__ unknown role
-- __int16:__ unknown role
 - __int32:__ unknown role
 - __int16:__ unknown role
 - __int32:__ unknown role
