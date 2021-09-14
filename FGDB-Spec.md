@@ -559,8 +559,9 @@ Specification of .spx files
 It is built from (x,y) georeferenced coordinates and a grid number (grid_no) : point(x,y,grid_no) = (grid_no << 62) | (scaled_x << 31) | scaled_y
 
 where grid_no = 0, 1, 2 (grid_no must be strictly lower that len(grid_size), where grid_size[] is the array giving the spatial grid resolution)
-and   scale_x = int(floor(x / grid_size[grid_no] + (2**29)) / (grid_size[grid_no] / grid_size[0])))
-and   scale_y = int(floor(y / grid_size[grid_no] + (2**29)) / (grid_size[grid_no] / grid_size[0])))
+and
+- scale_x = int(floor(x / grid_size[grid_no] + (2^29)) / (grid_size[grid_no] / grid_size[0])))
+- scale_y = int(floor(y / grid_size[grid_no] + (2^29)) / (grid_size[grid_no] / grid_size[0])))
 
 Note: for the purpose of building this number, it is convenient to consider it as a unsigned quantity, especially when grid_no = 2, which sets the most-significant-bit, but sorting purposes in the .spx file, it has been found that this number if considered as a signed quantity.
 
