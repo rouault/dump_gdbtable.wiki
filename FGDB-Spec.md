@@ -472,13 +472,241 @@ as many times as they are indexes.
 
 - __uint32:__ number of UTF-16 characters for the following field
 - __utf16:__ suffix of the index file. If it's value is foo, the filename of the index is aXXXXXXXX.foo.atx (unless the index is FDO_OBJECTID in which case the index is the .gdbtablx file, or FDO_SHAPE in which case the index is the .spx file)
-- __int16:__ unknown role
-- __int32:__ unknown role
-- __int16:__ unknown role
-- __int32:__ unknown role
+- __int16:__ unknown role. Always 0 ?
+- __int32:__ unknown role. Generally 2. Except for idx_name = FDO_ID where it is 16, and idx_name = FDO_Shape where it is 4.
+- __int16:__ unknown role. Generally 0. Except for idx_name = FDO_ID where it is 0xFFFF
+- __int32:__ unknown role. Always 1 ?
 - __uint32:__ number of UTF-16 characters for the following field
 - __utf16:__ field name (or sometimes expression like "LOWER(Name)" as found in a00000001.gdbindexes)
-- __int16:__ unknown role
+- __int16:__ unknown role. Always 0 ?
+
+Example of dumps
+---
+
+```
+$ python3 ~/dump_gdbtable/dump_gdbindexes.py poly.gdb/a00000001.gdbindexes
+nindexes = 2
+idx_name = FDO_ID
+magic1 = 0
+magic2 = 16
+magic3 = 65535
+magic4 = 1
+col_name = ID
+magic5 = 0
+
+idx_name = TablesByName
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = LOWER(Name)
+magic5 = 0
+
+$ python3 ~/dump_gdbtable/dump_gdbindexes.py poly.gdb/a00000003.gdbindexes
+nindexes = 1
+idx_name = FDO_ID
+magic1 = 0
+magic2 = 16
+magic3 = 65535
+magic4 = 1
+col_name = ID
+magic5 = 0
+
+$ python3 ~/dump_gdbtable/dump_gdbindexes.py poly.gdb/a00000004.gdbindexes
+nindexes = 5
+idx_name = FDO_ObjectID
+magic1 = 0
+magic2 = 16
+magic3 = 65535
+magic4 = 1
+col_name = ObjectID
+magic5 = 0
+
+idx_name = FDO_Shape
+magic1 = 0
+magic2 = 4
+magic3 = 0
+magic4 = 1
+col_name = Shape
+magic5 = 0
+
+idx_name = FDO_UUID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = UUID
+magic5 = 0
+
+idx_name = CatItemsByType
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = Type
+magic5 = 0
+
+idx_name = CatItemsByPhysicalName
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = PhysicalName
+magic5 = 0
+
+
+$ python3 ~/dump_gdbtable/dump_gdbindexes.py poly.gdb/a00000005.gdbindexes
+nindexes = 4
+idx_name = FDO_ObjectID
+magic1 = 0
+magic2 = 16
+magic3 = 65535
+magic4 = 1
+col_name = ObjectID
+magic5 = 0
+
+idx_name = CatItemTypesByUUID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = UUID
+magic5 = 0
+
+idx_name = CatItemTypesByParentTypeID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = ParentTypeID
+magic5 = 0
+
+idx_name = CatItemTypesByName
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = Name
+magic5 = 0
+
+$ python3 ~/dump_gdbtable/dump_gdbindexes.py poly.gdb/a00000006.gdbindexes
+nindexes = 5
+idx_name = FDO_ObjectID
+magic1 = 0
+magic2 = 16
+magic3 = 65535
+magic4 = 1
+col_name = ObjectID
+magic5 = 0
+
+idx_name = FDO_UUID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = UUID
+magic5 = 0
+
+idx_name = CatRelsByOriginID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = OriginID
+magic5 = 0
+
+idx_name = CatRelsByDestinationID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = DestID
+magic5 = 0
+
+idx_name = CatRelsByType
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = Type
+magic5 = 0
+
+$ python3 ~/dump_gdbtable/dump_gdbindexes.py poly.gdb/a00000007.gdbindexes
+nindexes = 7
+idx_name = FDO_ObjectID
+magic1 = 0
+magic2 = 16
+magic3 = 65535
+magic4 = 1
+col_name = ObjectID
+magic5 = 0
+
+idx_name = CatRelTypesByUUID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = UUID
+magic5 = 0
+
+idx_name = CatRelTypesByOriginItemTypeID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = OrigItemTypeID
+magic5 = 0
+
+idx_name = CatRelTypesByDestItemTypeID
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = DestItemTypeID
+magic5 = 0
+
+idx_name = CatRelTypesByName
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = Name
+magic5 = 0
+
+idx_name = CatRelTypesByForwardLabel
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = ForwardLabel
+magic5 = 0
+
+idx_name = CatRelTypesByBackwardLabel
+magic1 = 0
+magic2 = 2
+magic3 = 0
+magic4 = 1
+col_name = BackwardLabel
+magic5 = 0
+
+$ python3 ~/dump_gdbtable/dump_gdbindexes.py poly.gdb/a00000009.gdbindexes
+nindexes = 2
+idx_name = FDO_OBJECTID
+magic1 = 0
+magic2 = 16
+magic3 = 65535
+magic4 = 1
+col_name = OBJECTID
+magic5 = 0
+
+idx_name = FDO_SHAPE
+magic1 = 0
+magic2 = 4
+magic3 = 0
+magic4 = 1
+col_name = SHAPE
+magic5 = 0
+```
 
 Specification of .atx files
 ===
