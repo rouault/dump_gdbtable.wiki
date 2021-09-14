@@ -29,8 +29,7 @@ value does have something to do with row size. A value larger than the size of t
 - __4 bytes:__ `0x05 0x00 0x00 0x00` - unknown role. Constant among the files
 - __4 bytes:__ varying values - unknown role. Seems to be `0x00 0x00 0x00 0x00` for FGDB 10 files, but not for earlier versions
 - __4 bytes:__ 0x00 0x00 0x00 0x00 - unknown role. Constant among the files
-- __int32:__ file size in bytes
-- __4 bytes:__ 0x00 0x00 0x00 0x00 - unknown role. Constant among the files
+- __int64:__ file size in bytes
 - __int64:__ offset in bytes at which the field description section begins (often 40 in FGDB 10). Note: datasets with 5 significant bytes (ie beyond 4GB) have been found per https://trac.osgeo.org/gdal/ticket/6830.
 
 Field description section
