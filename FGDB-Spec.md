@@ -104,8 +104,8 @@ For field type = 7 (geometry),
 - __string:__ WKT string describing the SRS Or `{B286C06B-0879-11D2-AACA-00C04FA33C20}` for no SRS (which corresponds to the COM CLSID for the ESRI UnknownCoordinateSystem class [http://desktop.arcgis.com/en/arcobjects/latest/net/webframe.htm#UnknownCoordinateSystem.htm](http://desktop.arcgis.com/en/arcobjects/latest/net/webframe.htm#UnknownCoordinateSystem.htm).
 - __ubyte:__ flags. Combination of values:
    * (1<<0) seems to be systematically set (only bit for system table a00000004.gdbtable )
-   * (1<<2) indicates has_z = true
-   * (1<<4) indicates has_m = true
+   * (1<<1) indicates has_z = true
+   * (1<<2) indicates has_m = true
 - __float64:__ xorigin
 - __float64:__ yorigin
 - __float64:__ xyscale
