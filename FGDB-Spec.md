@@ -22,11 +22,10 @@ They are made of an header, a section describing the fields, and a section descr
 Header (40 bytes)
 ===
 
-- __4 bytes:__ `0x03 0x00 0x00 0x00` - unknown role. Constant among the files. Kind of signature ?
+- __int32:__ == 3 - version of the format?
 - __int32:__ number of (valid) rows
-- __4 bytes:__ varying values - unknown role (TBC :  this 
-value does have something to do with row size. A value larger than the size of the largest row seems to be ok)
-- __4 bytes:__ `0x05 0x00 0x00 0x00` - unknown role. Constant among the files
+- __int32:__ maximum of row sizes and size of field description section
+- __int32:__ == 5 - unknown role. Constant among the files
 - __4 bytes:__ varying values - unknown role. Seems to be `0x00 0x00 0x00 0x00` for FGDB 10 files, but not for earlier versions
 - __4 bytes:__ 0x00 0x00 0x00 0x00 - unknown role. Constant among the files
 - __int64:__ file size in bytes
