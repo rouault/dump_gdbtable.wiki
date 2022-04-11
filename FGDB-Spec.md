@@ -334,7 +334,7 @@ The bytes of the geometry blob following this preamble depend of course on the g
 * For GeneralMultiPatch ( (geometry type & 0xff) = 54 )
 
   - __varuint:__ total number of points of all following parts
-  - __varuint:__ unknown role
+  - __varuint:__ size of the uncompressed extended shape buffer format. See extended_shape_buffer_format.pdf of the FileGDB SDK API or OGRWriteMultiPatchToShapeBin() in ogrpgeogeometry.cpp
   - __varuint:__ number of parts, i.e. number of rings for (multi)polygon - inner and outer rings being at the same level, number of linestrings of a multilinestring, or 1 for a linestring)
   - __varuint:__ `xmin = varuint / xyscale + xorigin`
   - __varuint:__ `ymin = varuint / xyscale + yorigin`
