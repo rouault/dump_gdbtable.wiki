@@ -813,14 +813,14 @@ Each page is structured in a header of 8 bytes and a offset section of 4092 byte
 
 Header (8 bytes)
 ---
-- __int32__: number of entries
+- __int32__: number of holes
 - __int32__: index of the previous page with holes in the same range, or -1 (0xFFFFFFFF) if there is no such previous page. The index numbering starts at 0, which is page at offset 0. Thus 1 is the page at offset 4096, etc.
 
 Offset section (4092 bytes)
 ---
 
-The section starts immediately after the header and is made of (4 + size_offset) x number_rows bytes. For each entry,
-- __int32__: number of bytes
+The section starts immediately after the header and is made of (4 + size_offset) x number_of_holes bytes. For each hole,
+- __int32__: number of bytes of the hole (must be in the range allowed for that page)
 - __int32__, __int40__ or __int48__: (depending on size_offset value) offset of the beginning of the row in the .gdbtable file. int40 is made of a int32 with the 32 least significant bits followed by a 4th byte with the 8 most significant bits. Similar for int48
 
 
