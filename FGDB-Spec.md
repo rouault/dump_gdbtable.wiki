@@ -805,21 +805,40 @@ One can see that if grid_size[] values are not carefully choosen, the size of th
 Specification of .freelist files
 ===
 
-.freelist files contain the offset to the holes (rows deleted, or old updates) in the associated .gdbtable file.  The file is rewritten after each edit session, with the most recent edit at the start of the file, and order being maintained during repeated edit operations.  The file is optional, and will be deleted when the fGDB is compacted.
+.freelist files contain the offset to the holes (rows deleted, or old updates) in the associated .gdbtable file.  The file is optional, and will be deleted when the fGDB is compacted.
 
-The file has 344 bytes of buffer at the end, and looks to be created in 4K blocks ( so, smallest is 4096 + 344 = 4440 bytes )
+The file is organized in pages of 4096 bytes, with a trailer section of 344 bytes. Each page holds holes in a given range of bytes (for example holes of size [8,16[ bytes, [16,24[ bytes, etc). Holes smaller than 8 bytes are not recorded (probably because it takes more bytes to record such a hole)
+
+Each page is structured in a header of 8 bytes and a offset section of 4092 bytes.
 
 Header (8 bytes)
 ---
-- __int32__: number of rows
-- 4 bytes: 0xFFFFFFFF.  No apparent use
+- __int32__: number of entries
+- __int32__: index of the previous page with holes in the same range, or -1 (0xFFFFFFFF) if there is no such previous page. The index numbering starts at 0, which is page at offset 0. Thus 1 is the page at offset 4096, etc.
 
-Offset section
+Offset section (4092 bytes)
 ---
 
-The section starts immediately after the header and is made of (4 + size_offset) x number_rows bytes. For each row,
+The section starts immediately after the header and is made of (4 + size_offset) x number_rows bytes. For each entry,
 - __int32__: number of bytes
 - __int32__, __int40__ or __int48__: (depending on size_offset value) offset of the beginning of the row in the .gdbtable file. int40 is made of a int32 with the 32 least significant bits followed by a 4th byte with the 8 most significant bits. Similar for int48
+
+
+Trailer section (344 bytes)
+---
+- __int32__: always at 1
+- __int32__: always at 0xFFFFFFFF
+- __int32__: index of the last page that holds holes of the size [8,16[, or 0xFFFFFFFF if there's no such page
+- __int32__: number of pages that holds holes of the size [8,16[, or 0 if there's no such page
+- __int32__: index of the last page that holds holes of the size [16,24[, or 0xFFFFFFFF if there's no such page
+- __int32__: number of pages that holds holes of the size [16,24[, or 0 if there's no such page
+- __int32__: index of the last page that holds holes of the size [24,40[, or 0xFFFFFFFF if there's no such page
+- __int32__: number of pages that holds holes of the size [24,40[, or 0 if there's no such page
+- __int32__: index of the last page that holds holes of the size [40,64[, or 0xFFFFFFFF if there's no such page
+- __int32__: number of pages that holds holes of the size [40,64[, or 0 if there's no such page
+- __int32__: index of the last page that holds holes of the size [64,104[, or 0xFFFFFFFF if there's no such page
+- __int32__: number of pages that holds holes of the size [64,104[, or 0 if there's no such page
+- etc .... with the same logic, observing that the ranges form a Fibonacci suite
 
 GDB files
 ===
