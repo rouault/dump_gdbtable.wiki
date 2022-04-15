@@ -827,7 +827,7 @@ The section starts immediately after the header and is made of (4 + size_offset)
 Trailer section (344 bytes)
 ---
 - __int32__: always at 1
-- __int32__: always at 0xFFFFFFFF
+- __int32__: index of the last free page (that is a page with 0 entries, possibly linked to other free pages), or 0xFFFFFFFF if there's no such page
 - __int32__: index of the last page that holds holes of the size [8,16[, or 0xFFFFFFFF if there's no such page
 - __int32__: number of pages that holds holes of the size [8,16[, or 0 if there's no such page
 - __int32__: index of the last page that holds holes of the size [16,24[, or 0xFFFFFFFF if there's no such page
