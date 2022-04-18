@@ -61,7 +61,7 @@ Fixed part
     - 20 = ray
     - 21 = sphere
     - 22 = TIN
-  - bit 8: encoding, is set for all known versions of the database
+  - bit 8: string encoding. Set for UTF-8 encoded strings. If not set, UTF-16 strings are used (affects feature strings and field default values)
   - bit 9: (or bits 10 or 12) likely an indicator of whether the database uses "high precision storage" or not. Always 1 in all encountered files, and according to the ESRI docs, it hasn't been possible to make low precision gdbs since 9.2
   - bit 10: possibly storage type, see bit 9
   - bit 11: unknown
