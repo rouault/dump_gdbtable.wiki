@@ -809,14 +809,14 @@ Specification of .freelist files
 
 The file is organized in pages of 4096 bytes, with a trailer section of 344 bytes. Each page holds holes in a given range of bytes (for example holes of size [8,16[ bytes, [16,24[ bytes, etc). Holes smaller than 8 bytes are not recorded (probably because it takes more bytes to record such a hole)
 
-Each page is structured in a header of 8 bytes and a offset section of 4092 bytes.
+Each page is structured in a header of 8 bytes and a offset section of 4088 bytes.
 
 Header (8 bytes)
 ---
 - __int32__: number of holes
 - __int32__: index of the previous page with holes in the same range, or -1 (0xFFFFFFFF) if there is no such previous page. The index numbering starts at 0, which is page at offset 0. Thus 1 is the page at offset 4096, etc.
 
-Offset section (4092 bytes)
+Offset section (4088 bytes)
 ---
 
 The section starts immediately after the header and is made of (4 + size_offset) x number_of_holes bytes. For each hole,
