@@ -79,7 +79,24 @@ Following immediately: the description of the fields (repeated as many times as 
 - __utf16:__ name of the field
 - __ubyte:__ number of UTF-16 characters (not bytes) of the alias of the field. Might be 0
 - __utf16:__ alias of the field (ommitted if previous field is 0)
-- __ubyte:__ field type ( 0 = int16, 1 = int32, 2 = float32, 3 = float64, 4 = string, 5 = datetime, 6 = objectid, 7 = geometry, 8 = binary, 9=raster, 10/11 = UUID, 12 = XML )
+- __ubyte:__ field type. Enumeration:
+   * 0 = int16
+   * 1 = int32
+   * 2 = float32
+   * 3 = float64
+   * 4 = string
+   * 5 = datetime
+   * 6 = objectid
+   * 7 = geometry
+   * 8 = binary
+   * 9 = raster
+   * 10 = GUID (UUID, automatic generated)
+   * 11 = GlobalID (filled by the user)
+   * 12 = XML
+   * 13 = int64 (added in ArcGIS Pro 3.2)
+   * 14 = DateOnly (added in ArcGIS Pro 3.2)
+   * 15 = TimeOnly (added in ArcGIS Pro 3.2)
+   * 16 = DateTimeWithOffset (added in ArcGIS Pro 3.2)
 
 The next bytes for the field description depend on the field type.
 
@@ -159,19 +176,19 @@ For field type = 9 (raster),
 - __float64:__ ztolerance (present only if has_z = True)
 - __ubyte:__ raster_type (0=if raster is stored externally, 1=if raster is managed within filegdb, 2=if raster is inlined)
 
-For field type = 10, 11 (UUID)
+For field type = 10, 11 (GUID / GlobalID)
 
 - __ubyte:__ width : 38
 - __ubyte:__ flag
 
-For field type = 12
+For field type = 12 (XML)
 
 - __ubyte:__ width : 0
 - __ubyte:__ flag
 
 For other field types,
 
-- __ubyte:__ width in bytes (e.g. 2 for int16, 4 for int32, 4 for float32, 8 for float64, 8 for datetime)
+- __ubyte:__ width in bytes (e.g. 2 for int16, 4 for int32, 4 for float32, 8 for float64, 8 for int64, 8 for datetime/DateOnly/TimeOnly, 10 for DateTimeWithOffset)
 - __ubyte:__ flag
 - __ubyte:__ ldf = length of default value in byte if (flag&4) != 0
 followed by ldf bytes
@@ -398,9 +415,12 @@ b[10], b[11], b[12], b[13], b[14], b[15]
 Other types
 ---
 
-a int16 value for a int16 field, a int32 for a int32 field, etc..
+a int16 value for a int16 field, a int32 for a int32 field, a int64 for a int 64 fields etc..
 
-Note : datetime values are the number of days since 30th dec 1899 00:00:00, encoded as float64
+Datetime values are the number of days since 30th dec 1899 00:00:00, encoded as float64
+DateOnly values are the number of days since 30th dec 1899 00:00:00, encoded as float64
+TimeOnly values are the fraction of a day (0 = 00h00min0s, 1 = 23h59min59.99999999....s)
+DateTimeWithOffset are the number of days since 30th dec 1899 00:00:00, encoded as float64, followed by the UTC offset in minutes encoded a int16.
 
 Specification of .gdbtablx file
 ===
