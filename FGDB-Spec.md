@@ -1,11 +1,15 @@
 This is a work-in-progress reverse-engineered specification of .gdbtable, .gdbtablx, .gdbindexes, .atx, .spx and .freelist files found in FileGDB datasets. It generally applies to FileGDB datasets v10, as well as earlier versions, unless otherwise specified.
 
+For FileGDB, ArcGIS Pro 3.2 has added the possibility of creating tables with 64-bit OBJECTIDs. This affects the formats of at least .gdbtable, .gdbtablx, .atx and .spx files.  Such files have a version number of 4 for .gdbtable, .gdbtablx , and 2 for .atx and .spx files
+
+
 Conventions
 ---
 
 - __ubyte:__ unsigned byte
 - __int16:__ little-endian 16-bit integer
 - __int32:__ little-endian 32-bit integer
+- __int64:__ little-endian 64-bit integer
 - __float64:__ little-endian 64-bit IEEE754 floating point number
 - __utf16:__ string in little-endian UTF-16 encoding
 - __string:__ (UTF-8 ?) string
@@ -22,12 +26,22 @@ They are made of an header, a section describing the fields, and a section descr
 Header (40 bytes)
 ===
 
-- __int32:__ == 3 - version of the format?
+- __int32:__ == version of the format. 3 for files with 32-bit OBJECTID. 4 for files with 64-bit OBJECTID
+
+If version == 3, the next 20 bytes are:
 - __int32:__ number of (valid) rows
 - __int32:__ maximum of row sizes and size of field description section
 - __int32:__ == 5 - unknown role. Constant among the files
 - __4 bytes:__ varying values - unknown role. Seems to be `0x00 0x00 0x00 0x00` for FGDB 10 files, but not for earlier versions
 - __4 bytes:__ 0x00 0x00 0x00 0x00 - unknown role. Constant among the files
+
+Else if version == 4, the next 20 bytes are:
+- __int32:__ apparently 1 if some features are in a deleted state, 0 othrewise
+- __int32:__ maximum of row sizes and size of field description section
+- __int32:__ == 5 - unknown role. Constant among the files
+- __int64:__ number of (valid) rows
+
+For versions 3 and 4, starting at offset 24:
 - __int64:__ file size in bytes
 - __int64:__ offset in bytes at which the field description section begins (often 40 in FGDB 10). Note: datasets with 5 significant bytes (ie beyond 4GB) have been found per https://trac.osgeo.org/gdal/ticket/6830.
 
@@ -38,7 +52,7 @@ Fixed part
 ---
 
 - __int32:__ size of header in bytes (this field excluded)
-- __int32:__ version of the file. 3 for FGDB 9.X files and 4 for FGDB 10.X files. No other known values.
+- __int32:__ version of the file. 3 for FGDB 9.X files, 4 for FGDB 10.X files, 6 for ArcGIS Pro 3.2 using extended features (64-bit objectIds, or fields that have a type >= 13 (int64))
 - __uint32:__ layer flags, including geometry type:
   - bits 0 - 7: (i.e. flag & 0xff) geometry type:
     - 0 = none
@@ -430,9 +444,16 @@ Specification of .gdbtablx file
 Header (16 bytes)
 ---
 
-- __4 bytes:__ `0x03 0x00 0x00 0x00` - unknown role. Constant among the files. Kind of signature ?
+- __int32:__ == version of the format. 3 for files with 32-bit OBJECTID. 4 for files with 64-bit OBJECTID
 - __int32:__ n1024BlocksPresent = number of blocks of offsets for 1024 features that are effectively present in that file (ie sparse blocks are not counted in that number).
-- __int32:__ number_of_rows : number of rows, included deleted rows
+
+If version == 3, the next 4 bytes are:
+- __int32:__ number_of_rows : number of rows / max object ID, included deleted rows
+
+If version == 4, the next 4 bytes are:
+- __int32:__ unknown role. Seems to be always0
+
+Continuation for all versions:
 - __int32:__ size_offset = number of bytes to encode each feature offset. Must be 4 (.gdbtable up to 4GB), 5 (.gdbtable up to 1TB) or 6 (.gdbtable up to 256TB)
 
 Offset section
@@ -463,6 +484,9 @@ Trailing section (16 bytes + variable number )
 
 Located at offset 16 + size_offset * n1024BlocksPresent * 1024
 
+It's size is 16 bytes + variable number for version == 3, or 20 bytes + variable number for version == 4
+
+If version == 3,
 - __int32:__ nBitmapInt32Words = number of int32 words for the bitmap (rounded to the next multiple of 32)
 - __int32:__ n1024BlocksTotal = (number_of_rows + 1023) / 1024. In the case where there's a bitmap, this is also nBitsForBlockMap = number of bits in the block map.
 - __int32:__ n1024BlocksPresentBis (must be == n1024BlocksPresent of the header)
@@ -471,6 +495,11 @@ Located at offset 16 + size_offset * n1024BlocksPresent * 1024
 if nBitmapInt32Words == 0 (no bitmap), then n1024BlocksTotal == n1024BlocksPresentBis ( == n1024BlocksPresent) and nUsefulBitmapIn32Words = 0 
 
 Otherwise, following those 16 trailer bytes, there is a bit array of at least (n1024BlocksTotal + 7) / 8 bytes (in practice its size is rounded to the next muliple of 32 int32 words). Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
+
+If version == 4,
+- __int64:__ number_of_rows : number of rows / max object ID, included deleted rows
+- __int32:__ size of the varying size section in bytes. 0 if there are no missing pages. non-zero otherwise, when there is otherwise likely a map of missing pages, but its structure hasn't been understood yet (https://github.com/qgis/QGIS/files/15365877/with_holes.gdb.zip).
+If size of varying size setion is 0, then the following 8 bytes seem to be: either all 0 (https://github.com/qgis/QGIS/files/15365868/3features.gdb.zip and https://github.com/qgis/QGIS/files/15365874/3features_thendeleted.gdb.zip), either all 0xFF (https://github.com/qgis/QGIS/files/15365860/empty.gdb.zip), or other value (cf https://github.com/qgis/QGIS/files/15365880/no_holes.gdb.zip) ???
 
 Specification of .gdbindexes files
 ===
@@ -731,67 +760,71 @@ magic5 = 0
 Specification of .atx files
 ===
 
-.atx files contain indexes for a field of a .gdbtable. The general idea is that the values that the field takes in the .gdbtable are listed in ascending order with the associated FID. .atx files are organized in pages of 4096 bytes and have a hierarchical organization whose depth depends on the size of the values of the field and the number of features of the table. The first page is 1, so page N is located at offset (N-1)*4096.
+.atx files contain indexes for a field of a .gdbtable. The general idea is that the values that the field takes in the .gdbtable are listed in ascending order with the associated FID. .atx files are organized in pages of page_size=4096 bytes for version 1 of .atx/.spx (corresponding to version 3 of .gdbtable/.gdbtablx) or page_size=65,536 bytes for version 2 of .atx/.spx (corresponding to version 4 of .gdbtable/.gdbtalx for 64-bit OBJECTID), and have a hierarchical organization whose depth depends on the size of the values of the field and the number of features of the table. The first page is 1, so page N is located at offset (N-1)*page_size.
 
 The reading of .atx files must start with its trailing section.
 
-Trailing section (22 bytes)
+Trailing section (atx_trailing_size = 22 bytes for version number = 1, 30 bytes for version number = 2)
 ---
 
 - __byte:__ size in bytes of the values indexed (called size_value afterwards). This has a close relationship with the field type of the field being indexed. So for, int16 it is equal to 2. For int32: 4. For float32: 4. For float64: 8. For string: variable number that is a multiple of 2 (string values are encoded as UTF16 characters, so 2 bytes per character) and at maximum 160 bytes (80 characters). For datetime: 8. For UUID: 38 (
 the string representation is 38 bytes. See above). Indexing of binary or XML fields has not been studied (if it is possible !)
-- __byte:__ unknown role
+- __byte:__ unknown role (apparently 0x20 for string, and 0x40 for other data types that are of fixed size)
 - __int32__: unknown role. Apparently always/often 1.
 - __uint32__: index depth >= 1. If it is 1 the first page directly references features. Otherwise the first page reference pages that reference pages referencing features (depth = 2), or pages that reference pages that reference pages that reference features (depth = 3), and so on...
-- __uint32__: number of features referenced in the file. Otherwise said number of features that have a non-null value for the field being indexed. Must not be greater than the number of valid features of the .gdbtable. It has been observed that  (with FileGDB SDK 1.3) this value is not relieable for an index that has been built while features are inserted, if the values inserted are not in increasing order.
-- __int32__: unknown role. Apparently always/often 0.
-- __int32__: unknown role. Apparently always/often 1.
+- __uint32__ for version 1, likely __int64__ for version 2: number of features referenced in the file. Otherwise said number of features that have a non-null value for the field being indexed. Must not be greater than the number of valid features of the .gdbtable. It has been observed that  (with FileGDB SDK 1.3) this value is not relieable for an index that has been built while features are inserted, if the values inserted are not in increasing order.
+- __int32__ for version 1, likely __int64__ for version 2: unknown role. Apparently always/often 0.
+- __int32__: Version number: 1 for 32-bit ObjectID tables, 2 for 64-bit ObjectID tables
 
 The maximum number of features (or sub-pages references) in a page is :
-    nMaxPerPages = (4096 - 12) / (4 + size_value)
+    nMaxPerPages = (page_size - page_header_size) / (objectid_size + size_value)
+
+where:
+- page_header_size = 12 for version 1, or 20 for version 2
+- objectid_size = 4 for version 1, or 8 for version 2
 
 The offset at which field values are found in a page is :
-    nOffsetFirstValInPage = 12 + nMaxPerPages * 4
+    nOffsetFirstValInPage = page_header_size + nMaxPerPages * objectid_size
 
-Page referencing features (4096 bytes)
+Page referencing features (page_size bytes: 4096 bytes for version 1, 65536 bytes for version 2)
 ---
 
 For a given field value, if found in several features, the features are sorted by ascending ID.
-The structure of such a page is header section (12 bytes), followed by FID numbers (maximum of 4 * nMaxPerPages bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
+The structure of such a page is header section (page_header_size bytes), followed by FID numbers (maximum of objectid_size * nMaxPerPages bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
 
 Header section structure (offset 0 in the page) :
-- __uint32__: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index (under the assumption that if index_depth == 1, there is a single feature page, and for higher index depth, all feature-referencing pages are referenced from page referencing pages. Such assumption seems to match with how indices are generated, and is a good practice for efficient hiearchical indexing)
+- __uint32__ for version 1, or __uint64__ for version 2: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index (under the assumption that if index_depth == 1, there is a single feature page, and for higher index depth, all feature-referencing pages are referenced from page referencing pages. Such assumption seems to match with how indices are generated, and is a good practice for efficient hiearchical indexing)
 - __uint32__: number of features referenced in the page (nFeatures). Not greater than nMaxPerPages
-- __uint32__: unknown role. Apparently always/often 0.
+- __uint32__ for version 1, or __uint64__ for version 2: unknown role. Apparently always/often 0.
 
-FID section structure (offset 12 in the page) :
-- __uint32__: FID of the first feature referenced in the page
+FID section structure (offset page_header_size in the page) :
+- __uint32__ for version 1, or __uint64__ for version 2: FID of the first feature referenced in the page
 - ...
-- __uint32__: FID ot the (nFeatures)th feature referenced in the page.
+- __uint32__ for version 1, or __uint64__ for version 2: FID ot the (nFeatures)th feature referenced in the page.
 
-Padding section of zeroes (size: nOffsetFirstValInPage - 12 - 4 * nFeatures)
+Padding section of zeroes (size: nOffsetFirstValInPage - page_header_size - objectid_size * nFeatures)
 
 Values section structure (offset nOffsetFirstValInPage in the page):
 - type depending on the field (int16/int32/float32/float64/datetime as float64/string as UTF16 characters/UUID): value of field for the first feature referenced in the page
 - ...
 - type: value of field for the (nFeatures)th feature referenced in the page.
 
-Page referencing other pages (4096 bytes)
+Page referencing other pages (page_size bytes: 4096 bytes for version 1, 65536 bytes for version 2)
 ---
 
-The structure of such a page is header section (4 bytes), followed by sub-pages numbers (maximum of 4 * (1 + nMaxPerPages) bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
+The structure of such a page is header section (reduced_page_header_size = 8 bytes for version 1, or 12 bytes for version 2), followed by sub-pages numbers (maximum of objectid_size * (1 + nMaxPerPages) bytes), a few potential padding bytes, and finally field values (maximum of size_value * nMaxPerPages bytes)
 
 Header section structure (offset 0 in the page) :
-- __uint32__: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index (under the assumption that such a page is always referenced from a page upper in the hierarchy if there are several at that depth. Such assumption seems to match with how indices are generated, and is a good practice for efficient hiearchical indexing)
+- __uint32__ for version 1, or __uint64__ for version 2: ID of the next page at the same depth, or 0 for last page. Not strictly needed to use the index (under the assumption that such a page is always referenced from a page upper in the hierarchy if there are several at that depth. Such assumption seems to match with how indices are generated, and is a good practice for efficient hiearchical indexing)
 - __uint32__: number of sub-pages referenced in the page (nSubPages). Not greater than nMaxPerPages
 
 Sub-pages number section (offset 8 in the page):
-- __uint32__: ID of the first sub-page referenced in the page
+- __uint32__ for version 1, or __uint64__ for version 2: ID of the first sub-page referenced in the page
 - ...
-- __uint32__: ID of the (nSubPages)th sub-page referenced in the page.
-- __uint32__: ID of the (nSubPages+1)th sub-page referenced in the page (note: there is no maching value for that last sub-page number in the values section)
+- __uint32__ for version 1, or __uint64__ for version 2: ID of the (nSubPages)th sub-page referenced in the page.
+- __uint32__ for version 1, or __uint64__ for version 2: ID of the (nSubPages+1)th sub-page referenced in the page (note: there is no maching value for that last sub-page number in the values section)
 
-Padding section of zeroes( size: nOffsetFirstValInPage - 8 - 4 * (nSubPages+1))
+Padding section of zeroes( size: nOffsetFirstValInPage - reduced_page_header_size - objectid_size * (nSubPages+1))
 
 Values section structure (offset nOffsetFirstValInPage in the page):
 - type depending on the field (int16/int32/float32/float64/datetime as float64/string as UTF16 characters/UUID): maximum value of field taken in the features referenced by the sub-page (and its potential sub-sub-pages) for the first sub-page referenced in the page
@@ -801,7 +834,7 @@ Values section structure (offset nOffsetFirstValInPage in the page):
 Specification of .spx files
 ===
 
-.spx files contain the spatial index for the geometry field of a .gdbtable. They have exactly the same structure as .atx files: same trailing section of 22 bytes, same principle of pages of 4096 byte, with either pages referencing other pages (depth > 1) or pages referencing features (depth = 1). The payload being indexed is a 64-bit integer number (size_value = 8).
+.spx files contain the spatial index for the geometry field of a .gdbtable. They have exactly the same structure as .atx files: same trailing section of atx_trailing_size bytes, same principle of pages of 4096/65536 byte, with either pages referencing other pages (depth > 1) or pages referencing features (depth = 1). The payload being indexed is a 64-bit integer number (size_value = 8).
 
 It is built from (x,y) georeferenced coordinates and a grid number (grid_no) : point(x,y,grid_no) = (grid_no << 62) | (scaled_x << 31) | scaled_y
 
