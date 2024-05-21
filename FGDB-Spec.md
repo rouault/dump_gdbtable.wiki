@@ -451,7 +451,7 @@ If version == 3, the next 4 bytes are:
 - __int32:__ number_of_rows : number of rows / max object ID, included deleted rows
 
 If version == 4, the next 4 bytes are:
-- __int32:__ unknown role. Seems to be always0
+- __int32:__ unknown role. Seems to be always 0. But that could also be the 32-bit MSB of n1024BlocksPresent, being then a int64 on huge databases
 
 Continuation for all versions:
 - __int32:__ size_offset = number of bytes to encode each feature offset. Must be 4 (.gdbtable up to 4GB), 5 (.gdbtable up to 1TB) or 6 (.gdbtable up to 256TB)
@@ -494,12 +494,192 @@ If version == 3,
 
 if nBitmapInt32Words == 0 (no bitmap), then n1024BlocksTotal == n1024BlocksPresentBis ( == n1024BlocksPresent) and nUsefulBitmapIn32Words = 0 
 
-Otherwise, following those 16 trailer bytes, there is a bit array of at least (n1024BlocksTotal + 7) / 8 bytes (in practice its size is rounded to the next muliple of 32 int32 words). Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
+Otherwise, following those 16 trailer bytes, there is a bit array of at least (n1024BlocksTotal + 7) / 8 bytes (in practice its size is rounded to the next multiple of 32 int32 words). Each bit in the array represents the presence of a block of offsets for 1024 features (bit = 1), or its absence (bit = 0). The total number of bits set to 1 must be equal to n1024Blocks
 
 If version == 4,
 - __int64:__ number_of_rows : number of rows / max object ID, included deleted rows
 - __int32:__ size of the varying size section in bytes. 0 if there are no missing pages. non-zero otherwise, when there is otherwise likely a map of missing pages, but its structure hasn't been understood yet (https://github.com/qgis/QGIS/files/15365877/with_holes.gdb.zip).
-If size of varying size setion is 0, then the following 8 bytes seem to be: either all 0 (https://github.com/qgis/QGIS/files/15365868/3features.gdb.zip and https://github.com/qgis/QGIS/files/15365874/3features_thendeleted.gdb.zip), either all 0xFF (https://github.com/qgis/QGIS/files/15365860/empty.gdb.zip), or other value (cf https://github.com/qgis/QGIS/files/15365880/no_holes.gdb.zip) ???
+If size of varying size section is 0, then the following 8 bytes seem to be a __int64__ being n1024BlocksPresent - 1 (possibly at -1 = FF FF FF FF FF FF FF FF, when there's zero page)
+A common value for the size of the varying size section is 32842, composed in the most simple cases of 22 leading bytes, a bitmap of 32768 bytes and a trailing part of 52 bytes
+
+Example
+- leading bytes:  01 00 01 00 00 00 20 D2 BF 15 26 02 00 00 01 00 00 00 58 00 55 00 . There meaning is not understood. The 6 first ones seem to be always "01 00 01 00 00 00". The 8 following ones seem "random" (but not really. The 2 first bytes seem to be always 0), as the same layer content doesn't result always in the same value. The next 4 bytes seem to be always 01 00 00 00. And the final 4 bytes are also "random"
+- bitmap:         01 00 10 and 32768 - 3 bytes at zero. Here bits 0 and 20 are set, corresponding to page of features respectively 1 to 1024, and 20 * 1024 + 1 to 20 * 1024 + 1024
+- trailing bytes: 01 00 00 00 00 00 00 00 00 00 00 00 20 D2 BF 15 26 02 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+That simple bitmap approach seems to be only valid when the first trailing bytes are "01 00 00 00 00 00 00 00 00 00 00 00". The next 8 bytes in the trailing section (here: 20 D2 BF 15 26 02 00 00) are the same value as the 8 bytes starting at offset 6 of the leading bytes section. The next 8 bytes seem to be the number of pages. The next 4 bytes seem to be 0. The next 8 bytes seem to be the number of pages. The final 8 bytes are FF FF FF FF FF FF FF FF
+
+Raw material of in-progress analysis of sparse indices of version 2
+----
+
+```
+with_holes.gdb
+Features 1 to 10 and 20 * 1024 + 1 to 20 * 1024 +10 = 20490
+
+with_holes.gdb/a00000009.gdbtablx: file size 43110 bytes
+
+offset   value
+0        uint32: 4 = version number
+4        uint64?: 2 = number of pages
+12       uint32: 5 = sizeof of offset
+
+trailer offset base: 10256 = 2 * 1024 * 5 + 16
++0       uint64?: 20490 (largest OBJECTID)
++8       uint32: 32842    ((10256 + 8 + 4) + 32842 = 43110 = file size)
++12                        01 00 01 00 00 00 20 D2 BF 15 26 02 00 00 01 00 00 00 58 00 55 00 01 00 10 .... lots of zeroes
++32802   01 00 00 00 00 00 00 00 00 00 00 00 20 D2 BF 15 26 02 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with holes_2:
+Features 20 * 1024 + 1 to 20 * 1024 +10 = 20490
+trailer +0: uint64 = 20490 (largest OBJECTID)
+trailer +8: uint32 = 32842
+trailer +12:               01 00 01 00 00 00 80 F2 E4 F8 4F 01 00 00 01 00 00 00 47 00 44 00 00 00 10 .... lots of zeroes
++32802  :01 00 00 00 00 00 00 00 00 00 00 00 80 F2 E4 F8 4F 01 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with_holes3.gdb
+Features 1 to 10 and 20 * 1024 + 1+1 to 20 * 1024 +1+10 = 20491
+
+trailer offset base: 10256 = 2 * 1024 * 5 + 16
++0       uint64?: 20491 (largest OBJECTID)
++8       uint32: 32842
++12                        01 00 01 00 00 00 40 0F 77 A2 EA 01 00 00 01 00 00 00 47 00 44 00 01 00 10 .... lots of zeroes
++32802   01 00 00 00 00 00 00 00 00 00 00 00 40 0F 77 A2 EA 01 00 00 02 00 00 00 00 00 00 00 00 00 00 00 61 00 63 00 02 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with_holes4.gdb
+Features 1 to 10 and 20 * 1024 + 1 to 20 * 1024 +9 = 20489
+
+trailer offset base: 10256 = 2 * 1024 * 5 + 16
++0       uint64?: 20489 (largest OBJECTID)
++8       uint32: 32842
++12                        01 00 01 00 00 00 90 1F 99 E5 EA 01 00 00 01 00 00 00 47 00 44 00 01 00 10 .... lots of zeroes
++32802   01 00 00 00 00 00 00 00 00 00 00 00 90 1F 99 E5 EA 01 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with_holes5.gdb
+Features 1 to 10 and 21 * 1024 + 1 to 21 * 1024 +10 = 21514
+
+trailer offset base: 10256 = 2 * 1024 * 5 + 16
++0       uint64?: 21514 (largest OBJECTID)
++8       uint32: 32842
++12                        01 00 01 00 00 00 B0 DF 76 ED EA 01 00 00 01 00 00 00 47 00 44 00 01 00 20  .... lots of zeroes
++32802   01 00 00 00 00 00 00 00 00 00 00 00 B0 DF 76 ED EA 01 00 00 02 00 00 00 00 00 00 00 00 00 00 00 F8 7F 00 00 02 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with_holes6.gdb
+Features 1 to 10 ; 20 * 1024 + 1 to 20 * 1024 +10 ; 25 * 1024 + 1 to 25 * 1024 +10 = 25610
+
+trailer offset base: 15376 = 3 * 1024 * 5 + 16
++0       uint64?: 25610 (largest OBJECTID)
++8       uint32: 32842
++12                        01 00 01 00 00 00 20 70 90 D7 EA 01 00 00 01 00 00 00 47 00 44 00 01 00 10 02 .... lots of zeroes
++32802   01 00 00 00 00 00 00 00 00 00 00 00 20 70 90 D7 EA 01 00 00 03 00 00 00 00 00 00 00 00 00 00 00 65 42 72 65 03 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with holes_7:
+Features 123456 to 123456+9=123465
+trailer +0: uint64 = 123465 (largest OBJECTID)
+trailer +8: uint32 = 32842
+trailer +12:               01 00 01 00 00 00 30 89 09 14 EB 01 00 00 01 00 00 00 47 00 44 00 (00 x15) 01
++32802  :01 00 00 00 00 00 00 00 00 00 00 00 30 89 09 14 EB 01 00 00 01 00 00 00 00 00 00 00 00 00 00 00 E0 01 00 00 01 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with holes_8_a (similar to with_holes7, except we have only one feature)
+Features 123456
+trailer +0: uint64 = 123456 (largest OBJECTID)
+trailer +8: uint32 = 32842
+trailer +12:               01 00 01 00 00 00 70 3D C8 07 0D 02 00 00 01 00 00 00 6A 00 00 00 (00 x15) 01
++32802  :01 00 00 00 00 00 00 00 00 00 00 00 70 3D C8 07 0D 02 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with with_holes_8_abis (same as holes_8_a !)
+Features 123456
+trailer +0: uint64 = 123456 (largest OBJECTID)
+trailer +8: uint32 = 32842
+trailer +12:               01 00 01 00 00 00 A0 A4 60 FA 0C 02 00 00 01 00 00 00 F8 7F 00 00 (00 x15) 01
++32802  :01 00 00 00 00 00 00 00 00 00 00 00 A0 A4 60 FA 0C 02 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with holes_8_b:
+Features 1234567
+trailer +0: uint64 = 1234657 (largest OBJECTID)
+trailer +8: uint32 = 32842
+trailer +12:               01 00 01 00 00 00 20 48 81 84 0C 02 00 00 01 00 00 00 00 00 00 80 (00 x 150) 20
++32802  :01 00 00 00 00 00 00 00 00 00 00 00 20 48 81 84 0C 02 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+~~~~~~~~~~~~~~
+with holes_8_c:
+Features 12345678
+trailer +0: uint64 = 12346578 (largest OBJECTID)
+trailer +8: uint32 = 32842
+trailer +12:               01 00 01 00 00 00 20 E0 70 17 0D 02 00 00 01 00 00 00 00 00 00 80 (00 x 483) 01   483 unexpected ! should be 1507 (=12346578 / 1024 / 8)
+
+hex(483)  = 0x1e3 = 0b   111100011
+hex(1507) = 0x5e3 = 0b10 111100011
+
++32802  :01 00 00 00!01!00 00 00 00 00 00 00 20 E0 70 17 0D 02 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+Note the !01! above
+
+~~~~~~~~~~~~~~
+with holes_8_d:
+Features 123456789
+trailer +0: uint64 = 123465789 (largest OBJECTID)
+trailer +8: uint32 = 32842
+trailer +12:               01 00 01 00 00 00 10 40 23 17 0D 02 00 00 01 00 00 00 47 00 44 00 (00 x 734) 08   734 unexpected ! should be 15070
+
+hex(734)   = 0x02de  = 0b     1011011110
+hex(15070) = 0x3ade  = 0b1110 1011011110
+
++32802  :01 00 00 00!0E!00 00 00 00 00 00 00 10 40 23 17 0D 02 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+0x0E = 14 = 0b1110
+
+~~~~~~~~~~~~~~
+with holes_8_e:
+
+/home/even/gdal/data/filegdb/objectid64/with_holes_8_64/with_holes_8.gdb/a0000000e.gdbtablx = 155936 bytes
+
+Features 1234567890
+trailer +0: uint64 = 1234657890 (largest OBJECTID)
+trailer +8: uint32 = 32842
+trailer +12:               01 00 01 00 00 00 90 56 AC 13 0D 02 00 00 01 00 00 00 00 00 08 40 (00 x 176) 01   176 unexpected !
+
+
+hex(176)                    = 0xb0      = 0b           10110000
+hex(1234567890 / 8 / 1024)  = 0x24cb0   = 0b1001001100 10110000
+
++32802  :01 00 00 00!93!00 00 00 00 00 00 00 90 56 AC 13 0D 02 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF
+
+0x93 = 147 = 0b1001001100
+
+
++150720: 01      (150720 = 1234567890 / 8 / 1024 + 16)
+
+~~~~~~~~~~~~~~
+with holes_8_f:
+
+/home/even/gdal/data/filegdb/objectid64/with_holes_8_64/with_holes_8.gdb/a0000000f.gdbtablx = 176416 bytes
+
+Features 123456, 1234567,  12345678, 123456789, 1234567890
+trailer offset = 25616 = 16 + (1024 * 5) * 5
+trailer +0: uint64 = 1234657890 (largest OBJECTID)
+trailer +8: uint32 = 32938  !!! different size (= 32842 + 3 * 32)
+trailer +12:               01 00 01 00 00 00 10 9F AF F9 0C 02 00 00 0F 00 00 00 47 00 44 00
+                + (00 x 15)  01
+                + (00 x 150) 20
+trailer +1541 : 0x01        (1541 == 12345678 / 8 / 1024 + 34)
+trailer +2816 : 0x08
+trailer +3282 : 0x01
++32802  :04 00 00 00 00 00 00 00 00 00 00 00 10 9F AF F9 0C 02 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00
+                                             10 A3 AF F9 0C 02 00 00 01 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 0E 00 00 00 00 00 00 00
+                                             10 A7 AF F9 0C 02 00 00 01 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 93 00 00 00 00 00 00 00
+                                             10 AB AF F9 0C 02 00 00 01 00 00 00 00 00 00 00 03 00 00 00 00 00 00 00 05 00 00 00 00 00 00 00
+                                             FF FF FF FF FF FF FF FF FF
+
++150720: 01
+```
 
 Specification of .gdbindexes files
 ===
