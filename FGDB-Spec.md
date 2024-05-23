@@ -509,7 +509,7 @@ Example
 
 That simple bitmap approach seems to be only valid when the first trailing bytes are "01 00 00 00 00 00 00 00 00 00 00 00". The next 8 bytes in the trailing section (here: 20 D2 BF 15 26 02 00 00) are the same value as the 8 bytes starting at offset 6 of the leading bytes section. The next 8 bytes seem to be the number of pages. The next 4 bytes seem to be 0. The next 8 bytes seem to be the number of pages. The final 8 bytes are FF FF FF FF FF FF FF FF
 
-Raw material of in-progress analysis of sparse indices of version 2
+Raw material of in-progress analysis of sparse indices of version 4
 ----
 
 ```
