@@ -124,7 +124,7 @@ followed by ldf bytes with the default value numeric
 For field type = 6 (objectid),
 
 - __ubyte:__ with in bytes = 4 for version 3 (32 bit), or 8 for version 4 (64 bit)
-- __ubyte:__ flag = 2. Must likely mean implicit
+- __ubyte:__ flag = 2. Must likely mean implicit or non-editable
 
 For field type = 7 (geometry),
 
@@ -203,7 +203,7 @@ For field type = 12 (XML)
 For other field types,
 
 - __ubyte:__ width in bytes (e.g. 2 for int16, 4 for int32, 4 for float32, 8 for float64, 8 for int64, 8 for datetime/DateOnly/TimeOnly, 10 for DateTimeWithOffset)
-- __ubyte:__ flag
+- __ubyte:__ flag. The flag is generally 4 (non-nullable) or 5 (nullable). It is 3 for the Shape_Length and Shape_Area special fields, meaning probably 1 (nullable) + 2 (non user editable)
 - __ubyte:__ ldf = length of default value in byte if (flag&4) != 0
 followed by ldf bytes
 
