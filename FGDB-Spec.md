@@ -123,8 +123,8 @@ followed by ldf bytes with the default value numeric
 
 For field type = 6 (objectid),
 
-- __ubyte:__ unknown role = 4
-- __ubyte:__ unknown role = 2
+- __ubyte:__ with in bytes = 4 for version 3 (32 bit), or 8 for version 4 (64 bit)
+- __ubyte:__ flag = 2. Must likely mean implicit
 
 For field type = 7 (geometry),
 
