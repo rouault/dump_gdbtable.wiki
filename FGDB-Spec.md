@@ -114,6 +114,13 @@ Following immediately: the description of the fields (repeated as many times as 
 
 The next bytes for the field description depend on the field type.
 
+Each field has a flag attribute with the following bits that can be combined:
+- bit 0: set when the field is nullable, that is its value can be omitted in features.
+- bit 1: set when the field is required (can't be deleted)
+- bit 2: set when the field is editable.
+
+Regular fields are generally 4 (non-nullable) or 5 (nullable). It is to 3 (nullable, required) for the Shape_Length and Shape_Area special fields
+
 For field type = 4 (string),
 
 - __int32:__ maximum length of string
@@ -123,13 +130,13 @@ followed by ldf bytes with the default value numeric
 
 For field type = 6 (objectid),
 
-- __ubyte:__ with in bytes = 4 for version 3 (32 bit), or 8 for version 4 (64 bit)
-- __ubyte:__ flag = 2. Must likely mean implicit or non-editable
+- __ubyte:__ width in bytes = 4 for version 3 (32 bit), or 8 for version 4 (64 bit)
+- __ubyte:__ flag = 2. Field is required, but not nullable or editable
 
 For field type = 7 (geometry),
 
 - __ubyte:__ unknown role = 0
-- __ubyte:__ flag = 6 or 7. If lsb is 1, the field can be null.
+- __ubyte:__ flag = 6 (required, editable) or 7 (nullable, required, editable)
 - __int16:__ length (in bytes) of the WKT string describing the SRS.
 - __string:__ WKT string describing the SRS Or `{B286C06B-0879-11D2-AACA-00C04FA33C20}` for no SRS (which corresponds to the COM CLSID for the ESRI UnknownCoordinateSystem class [http://desktop.arcgis.com/en/arcobjects/latest/net/webframe.htm#UnknownCoordinateSystem.htm](http://desktop.arcgis.com/en/arcobjects/latest/net/webframe.htm#UnknownCoordinateSystem.htm).
 - __ubyte:__ flags. Combination of values:
@@ -172,7 +179,7 @@ For field type = 8 (binary),
 For field type = 9 (raster),
 
 - __ubyte:__ unknown role
-- __ubyte:__ flag. If lsb is 1, the field can be null.
+- __ubyte:__ flag.
 - __ubyte:__ number of UTF-16 characters (not bytes) of the following string
 - __utf16:__ string whose value seems to be "Raster Column"
 - __int16:__ length (in bytes) of the WKT string describing the SRS.
@@ -203,11 +210,9 @@ For field type = 12 (XML)
 For other field types,
 
 - __ubyte:__ width in bytes (e.g. 2 for int16, 4 for int32, 4 for float32, 8 for float64, 8 for int64, 8 for datetime/DateOnly/TimeOnly, 10 for DateTimeWithOffset)
-- __ubyte:__ flag. The flag is generally 4 (non-nullable) or 5 (nullable). It is 3 for the Shape_Length and Shape_Area special fields, meaning probably 1 (nullable) + 2 (non user editable)
+- __ubyte:__ flag.
 - __ubyte:__ ldf = length of default value in byte if (flag&4) != 0
 followed by ldf bytes
-
-If the lsb of the flag field (when present) is set to 1, then the field can be null in records
 
 Rows section
 ===
